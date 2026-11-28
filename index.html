@@ -154,9 +154,15 @@ h1{font-size:46px;text-align:center;text-shadow:0 5px 0 #0005;line-height:1.05}
   <div id="escolha" class="tela oculto"><h2 id="pergunta"></h2><div id="alvos" style="display:contents"></div><button class="botao sec" id="cancelar">CANCELAR</button></div>
   <div id="online" class="tela oculto">
     <h2>🌐 Lobby online</h2>
-    <p style="font-size:14px;text-align:center">Entre no lobby global e desafie alguém que esteja disponível.</p>
-    <input id="nomeLobby" maxlength="14" placeholder="Seu apelido" aria-label="Seu apelido">
-    <button class="botao" id="conectarLobby">ENTRAR NO LOBBY</button>
+    <p style="font-size:14px;text-align:center">Crie sua conta ou entre com seu usuário para jogar e registrar suas vitórias.</p>
+    <div id="contaAuth" style="width:100%;background:#111827;padding:12px;border-radius:14px;display:flex;flex-direction:column;gap:8px">
+      <input id="usuarioConta" maxlength="14" autocomplete="username" placeholder="Usuário (3 a 14 caracteres)" aria-label="Usuário">
+      <input id="senhaConta" type="password" minlength="8" autocomplete="current-password" placeholder="Senha (mínimo 8 caracteres)" aria-label="Senha">
+      <div style="display:flex;gap:8px"><button class="botao" id="criarConta" style="font-size:15px">CRIAR CONTA</button><button class="botao sec" id="entrarConta" style="font-size:15px">ENTRAR</button></div>
+      <div id="authStatus" style="font-size:13px;text-align:center">Ainda não conectado.</div>
+      <button class="botao sec oculto" id="sairConta" style="font-size:14px">SAIR DA CONTA</button>
+    </div>
+    <button class="botao" id="conectarLobby" disabled>ENTRAR NO LOBBY</button>
     <div id="lobbyStatus">Informe seu apelido para aparecer na lista.</div>
     <div id="listaLobby" style="width:100%;display:flex;flex-direction:column;gap:8px"></div>
     <div id="conviteLobby" class="oculto" style="background:#111827;padding:12px;border-radius:14px;width:100%;text-align:center">
@@ -168,9 +174,8 @@ h1{font-size:46px;text-align:center;text-shadow:0 5px 0 #0005;line-height:1.05}
     <button class="botao sec" id="sairOnline" style="background:#64748b">SAIR DO LOBBY</button>
   </div>
   <div id="ranking" class="tela oculto">
-    <h2>🏆 Ranking de vitórias</h2>
-    <div class="linhaNome"><input id="apelido" maxlength="14" placeholder="seu apelido" aria-label="Apelido"><button id="salvarNome">SALVAR</button></div>
-    <p id="minhas"></p><ol id="lista"></ol><p id="estadoRanking"></p>
+    <h2>🏆 Ranking global</h2>
+    <p id="minhas">Entre na sua conta para ver suas estatísticas.</p><ol id="lista"></ol><p id="estadoRanking"></p>
     <button class="botao sec" id="fecharRanking">VOLTAR</button>
   </div>
   <div id="config" class="tela oculto">
@@ -595,6 +600,7 @@ async function terminar(venceu,motivo){
     salvar();
   }
   if(G.rede){
+    if(socketLobby) socketLobby.emit('report_result',{won:venceu===true});
     enviar({t:'fim',venceu:!venceu,motivo:traduzir(motivo,1)});
     motivo=traduzir(motivo,0);
   }
@@ -875,7 +881,37 @@ async function novaPartida(modo=modoAtual){
 }
 function irMenu(){ desconectar(); $('reacoes').classList.add('oculto'); partida++; G=null; fecharTelas(); $('balao').classList.remove('ver'); atualizarMenu(); $('menu').classList.remove('oculto'); document.querySelectorAll('.voadora').forEach(e=>e.remove()); }
 // ---------- Lobby global via servidor + partida P2P ----------
-const LOBBY_URL='https://cobre-essa-lobby.onrender.com'; // troque pelo endereço do servidor publicado
+const LOBBY_URL='https://cobre-essa-lobby.onrender.com';
+let authToken=localStorage.getItem('cobreEssaAuthToken')||'';
+let authUser=null;
+const api=(path,options={})=>fetch(LOBBY_URL+path,{...options,headers:{'Content-Type':'application/json',...(authToken?{Authorization:'Bearer '+authToken}:{}),...(options.headers||{})}});
+function mostrarAuth(){
+  const logado=!!(authToken&&authUser);
+  $('usuarioConta').classList.toggle('oculto',logado); $('senhaConta').classList.toggle('oculto',logado);
+  $('criarConta').classList.toggle('oculto',logado); $('entrarConta').classList.toggle('oculto',logado);
+  $('sairConta').classList.toggle('oculto',!logado); $('conectarLobby').disabled=!logado;
+  $('authStatus').textContent=logado?'🟢 Conectado como '+authUser.username:'Entre ou crie uma conta para continuar.';
+}
+async function autenticar(tipo){
+  const username=$('usuarioConta').value.trim(), password=$('senhaConta').value;
+  if(!username||!password){$('authStatus').textContent='Informe usuário e senha.';return;}
+  $('authStatus').textContent='Aguarde...';
+  try{
+    const r=await fetch(LOBBY_URL+'/api/auth/'+tipo,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({username,password})});
+    const d=await r.json(); if(!r.ok) throw new Error(d.message||'Não foi possível autenticar.');
+    authToken=d.token; authUser=d.user; localStorage.setItem('cobreEssaAuthToken',authToken); $('senhaConta').value=''; mostrarAuth();
+  }catch(e){$('authStatus').textContent=e.message||'Falha ao conectar.';}
+}
+async function carregarConta(){
+  if(!authToken){mostrarAuth();return;}
+  try{const r=await api('/api/auth/me');const d=await r.json();if(!r.ok)throw new Error();authUser=d.user;}
+  catch{authToken='';authUser=null;localStorage.removeItem('cobreEssaAuthToken');}
+  mostrarAuth();
+}
+$('criarConta').onclick=()=>autenticar('register');
+$('entrarConta').onclick=()=>autenticar('login');
+$('sairConta').onclick=()=>{desconectar();authToken='';authUser=null;localStorage.removeItem('cobreEssaAuthToken');mostrarAuth();};
+carregarConta();
 let peer=null, conexao=null, pulso=null, ultimoSinal=0, tentativa=0, codigoSala='', souAnfitriao=false, jogadorConectado=false;
 let socketLobby=null, meuPeerId='', convitePendente=null, apelidoLobby='';
 const FONTES=['https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js','https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js'];
@@ -914,16 +950,19 @@ function ligar(c,criador){
   clearInterval(pulso);pulso=setInterval(()=>{enviar({t:'oi'});if(Date.now()-ultimoSinal>45000)caiu('O outro jogador parou de responder.');},4000);
 }
 async function conectarLobby(){
-  const nome=$('nomeLobby').value.trim().slice(0,14); if(!nome)return avisoRede('Digite um apelido.');
+  if(!authToken||!authUser)return avisoRede('Entre na sua conta antes de entrar no lobby.');
+  const nome=authUser.username;
   if(LOBBY_URL.includes('SEU-SERVIDOR'))return avisoRede('O servidor ainda precisa ser publicado e configurado no HTML.');
   desconectar(); const t=tentativa; apelidoLobby=nome; avisoRede('Conectando ao lobby...');
   try{await carregarPeer();}catch(e){return avisoRede('Não foi possível carregar a conexão de jogo.');}
   const p=peer=new Peer();
   p.on('open',id=>{if(p!==peer)return;meuPeerId=id;
-    const so=socketLobby=io(LOBBY_URL,{transports:['websocket','polling']});
-    so.on('connect',()=>so.emit('register',{nome,peerId:id}));
+    const so=socketLobby=io(LOBBY_URL,{transports:['websocket','polling'],auth:{token:authToken}});
+    so.on('connect',()=>so.emit('register',{peerId:id}));
+    so.on('connect_error',e=>avisoRede(e.message||'Falha ao autenticar no lobby.')); 
     so.on('registered',r=>{ $('lobbyStatus').textContent='🟢 Você está no lobby como '+nome; avisoRede('Escolha alguém da lista para desafiar.'); });
     so.on('players',renderJogadores);
+    so.on('ranking_updated',()=>{if(!$('ranking').classList.contains('oculto'))mostrarRanking();});
     so.on('challenge',d=>{convitePendente=d;$('textoConvite').textContent=(d.nome||'Um jogador')+' quer jogar com você!';$('conviteLobby').classList.remove('oculto');});
     so.on('challenge_result',d=>avisoRede(d.message||'Resposta ao desafio recebida.'));
     so.on('match',d=>{
@@ -1016,7 +1055,7 @@ function doCriador(m){
     return;
   }
   if(m.t==='fim'){
-    if(socketLobby) socketLobby.emit('match_finished');
+    if(socketLobby) socketLobby.emit('report_result',{won:m.venceu===true});
     G.acabou=true; G.ocupado=true; desenharTela();
     if(m.venceu){ S.moedas+=100; salvar(); registrarVitoria(); }
     $('resultado').textContent=m.venceu?'🏆 VOCÊ VENCEU!':'😵 VOCÊ PERDEU';
@@ -1028,7 +1067,7 @@ function doCriador(m){
 function abrirOnline(){
   avisoRede('');
   if(!conexao){
-    $('lobbyStatus').textContent='Informe seu apelido e entre no lobby global.';
+    $('lobbyStatus').textContent='Entre na sua conta e conecte-se ao lobby global.';
     $('codigo').textContent='';
     $('iniciarOnline').classList.add('oculto');
   }
@@ -1107,47 +1146,30 @@ for(const [id,k] of [['cfgMusica','musica'],['cfgEfeitos','efeitos']]) $(id).onc
 $('abrirConfig').onclick=$('engrenagem').onclick=()=>{ desenharConfig(); $('config').classList.remove('oculto'); };
 $('fecharConfig').onclick=()=>$('config').classList.add('oculto');
 
-// ---------- Ranking de vitórias ----------
-// Cole aqui o endereço do banco de dados para o ranking reunir todos os jogadores
-const RANKING_URL=LOBBY_URL;
+// ---------- Ranking online persistente ----------
 S.vitorias=Number(S.vitorias)||0;
-if(!S.uid){ S.uid='j'+Date.now().toString(36)+Math.random().toString(36).slice(2,10); salvar(); }
-const base=()=>RANKING_URL.replace(/\/+$/,'')+'/ranking';
-async function publicar(){
-  if(!RANKING_URL||!S.apelido||!S.vitorias) return;
-  const r=await fetch(`${base()}/${S.uid}.json`,{method:'PUT',body:JSON.stringify({nome:S.apelido,vitorias:S.vitorias})});
-  if(!r.ok) throw new Error(r.status);
-}
-function registrarVitoria(){ S.vitorias++; salvar(); publicar().catch(()=>{}); }
 function desenharLista(jogadores){
   const l=$('lista'); l.innerHTML='';
   jogadores.slice(0,100).forEach((j,i)=>{
-    const li=document.createElement('li'); if(j.id===S.uid) li.className='eu';
-    for(const t of [['🥇','🥈','🥉'][i]||(i+1)+'º',j.nome,j.vitorias+(j.vitorias===1?' vitória':' vitórias')]) li.appendChild(document.createElement('span')).textContent=t;
-    li.children[0].style.flex='none'; li.children[2].style.flex='none';
+    const li=document.createElement('li'); if(authUser&&String(j.id)===String(authUser.id)) li.className='eu';
+    for(const t of [['🥇','🥈','🥉'][i]||(i+1)+'º',j.nome,j.vitorias+(j.vitorias===1?' vitória':' vitórias'),j.derrotas+' derrotas']) li.appendChild(document.createElement('span')).textContent=t;
+    li.children[0].style.flex='none'; li.children[2].style.flex='none'; li.children[3].style.flex='none';
     l.appendChild(li);
   });
 }
 async function mostrarRanking(){
-  $('apelido').value=S.apelido||'';
-  $('minhas').textContent=`Suas vitórias: ${S.vitorias}`;
-  const eu={id:S.uid,nome:S.apelido||'Você',vitorias:S.vitorias};
-  if(!RANKING_URL){
-    desenharLista([eu]);
-    $('estadoRanking').textContent='O ranking online ainda não está disponível. Atualize o servidor para ativá-lo.'; return;
-  }
-  $('estadoRanking').textContent='Carregando...';
+  $('minhas').textContent=authUser?`Conta: ${authUser.username} · ${authUser.wins} vitórias · ${authUser.losses} derrotas`:'Entre na sua conta para acompanhar suas estatísticas.';
+  $('estadoRanking').textContent='Carregando ranking...';
   try{
-    await publicar();
-    const r=await fetch(base(),{cache:'no-store'}); if(!r.ok) throw new Error(r.status);
-    const dados=await r.json()||{};
-    desenharLista(Object.entries(dados).map(([id,j])=>({id,nome:String(j.nome).slice(0,14),vitorias:Number(j.vitorias)||0})).sort((a,b)=>b.vitorias-a.vitorias));
-    $('estadoRanking').textContent=!S.apelido?'Salve um apelido para entrar no ranking.':!S.vitorias?'Vença uma partida para entrar no ranking.':'';
-  }catch(e){ desenharLista([eu]); $('estadoRanking').textContent='Não foi possível carregar. Verifique a internet.'; }
+    const r=await api('/api/ranking'); if(!r.ok) throw new Error(); const dados=await r.json();
+    desenharLista(dados.map(j=>({id:j.id,nome:j.nome,vitorias:Number(j.vitorias)||0,derrotas:Number(j.derrotas)||0})));
+    if(!dados.length)$('estadoRanking').textContent='Ainda não há jogadores no ranking.';
+    else $('estadoRanking').textContent='Ranking global atualizado. As vitórias são contabilizadas após partidas online concluídas.';
+    if(authToken){const me=await api('/api/auth/me');if(me.ok){const d=await me.json();authUser=d.user;$('minhas').textContent=`Conta: ${authUser.username} · ${authUser.wins} vitórias · ${authUser.losses} derrotas`;}}
+  }catch(e){$('estadoRanking').textContent='Não foi possível carregar o ranking. Verifique a conexão.';}
 }
 $('abrirRanking').onclick=()=>{ $('ranking').classList.remove('oculto'); mostrarRanking(); };
 $('fecharRanking').onclick=()=>$('ranking').classList.add('oculto');
-$('salvarNome').onclick=()=>{ S.apelido=$('apelido').value.trim().slice(0,14); salvar(); mostrarRanking(); };
 
 $('verso').appendChild(elCarta(null,true));
 [{tipo:'normal',t:900,s:450,arte:1},{tipo:'normal',t:5000,s:3500,arte:3,raro:true},{tipo:'rev'}].forEach((c,i)=>{
