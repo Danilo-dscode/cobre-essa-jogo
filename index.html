@@ -1,0 +1,1165 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>Cobre Essa!</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent}
+:root{--w:min(21vw,12.5vh,110px)}
+html,body{height:100%;overflow:hidden;background:#0b1030;color:#fff;font-family:system-ui,Arial,sans-serif;touch-action:manipulation}
+#app{position:relative;height:100%;max-width:520px;margin:auto;background:radial-gradient(circle at 50% 45%,#1f9d6b,#0d5545 55%,#10193f);overflow:hidden}
+.tela{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:safe center;gap:16px;padding:20px;z-index:20;overflow:auto}
+.oculto{display:none!important}
+#menu{background:linear-gradient(160deg,#6d28d9,#db2777 55%,#f59e0b);justify-content:flex-start}
+#vitrine{flex:none;zoom:.75}
+h1{font-size:46px;text-align:center;text-shadow:0 5px 0 #0005;line-height:1.05}
+.botao{border:0;border-radius:40px;background:#22c55e;color:#fff;font-weight:900;font-size:24px;padding:15px 0;width:230px;box-shadow:0 6px 0 #0006;cursor:pointer}
+.botao:active{transform:translateY(4px);box-shadow:0 2px 0 #0006}
+.sec{background:#3b82f6;font-size:18px}
+#regras,#fim{background:#080c24ee}
+#regras{justify-content:flex-start}
+#regras p{font-size:15px;line-height:1.45;width:100%}
+#regras b{color:#fde047}
+#jogo{display:flex;flex-direction:column;height:100%;padding:max(6px,env(safe-area-inset-top)) 6px max(6px,env(safe-area-inset-bottom))}
+.nome{display:flex;justify-content:space-between;align-items:center;font-weight:800;font-size:14px;gap:6px;min-height:26px}
+.tag{background:#0007;border-radius:20px;padding:4px 10px}
+.perm{background:#f59e0b;color:#241000}
+#vender{border:0;border-radius:20px;background:#f59e0b;color:#241000;font-weight:900;padding:7px 14px}
+#vender:disabled{opacity:.4}
+#vender.ativo{background:#e11d48;color:#fff}
+#maoJog.venda .carta{box-shadow:0 0 0 3px #f59e0b}
+#sair{border:0;border-radius:20px;background:#e11d48;color:#fff;font-weight:800;padding:5px 12px}
+.mao{display:flex;justify-content:safe center;align-items:flex-end;overflow-x:auto;overflow-y:hidden;gap:4px;padding:12px 2px 4px;min-height:calc(var(--w)*1.4 + 18px);flex:none}
+#mesa{flex:1;position:relative;min-height:0}
+#monte{position:absolute;right:4px;top:50%;transform:translateY(-50%);text-align:center;z-index:4;cursor:pointer;font-weight:900;font-size:13px}
+#monte .carta{box-shadow:3px 3px 0 #312e81,6px 6px 0 #1e1b4b,8px 10px 14px #0008}
+#monte.vazio .carta{opacity:.2;box-shadow:none}
+#monte.chama .carta{animation:pulsa .8s infinite alternate}
+@keyframes pulsa{to{transform:scale(1.09);filter:brightness(1.35) drop-shadow(0 0 10px #fde047)}}
+#qtd{margin-top:12px;background:#0008;border-radius:12px;padding:3px 8px;display:inline-block}
+#pilha{position:absolute;left:0;top:0;bottom:0;right:calc(var(--w) + 16px)}
+#pilha .carta{position:absolute;transition:left .25s,top .25s}
+#alvo{text-align:center;background:#000a;border-radius:14px;padding:6px 8px;font-size:14px;font-weight:700;min-height:52px;display:flex;flex-direction:column;justify-content:center}
+#alvo .v{font-size:19px;font-weight:900;color:#fde047}
+#aviso{text-align:center;font-size:13px;min-height:36px;display:flex;align-items:center;justify-content:center;gap:8px;padding:2px}
+#encerrar{border:0;border-radius:20px;background:#22c55e;color:#fff;font-weight:900;padding:8px 14px;white-space:nowrap}
+#balao{position:absolute;left:50%;top:48%;transform:translate(-50%,-50%) scale(.6);background:#fff;color:#1e1b4b;border-radius:18px;padding:12px 18px;font-size:20px;font-weight:900;text-align:center;opacity:0;pointer-events:none;z-index:15;transition:.2s;width:max-content;max-width:85%;box-shadow:0 8px 30px #0009}
+#balao.ver{opacity:1;transform:translate(-50%,-50%) scale(1)}
+
+.carta{width:var(--w);height:calc(var(--w)*1.4);flex:none;border-radius:calc(var(--w)*.13);border:calc(var(--w)*.025) solid #1b1636;background:#fff8e8;position:relative;overflow:hidden;box-shadow:0 4px 10px #0007}
+.carta svg{display:block;width:100%;height:100%}
+#maoJog .carta{cursor:pointer;transition:transform .15s}
+#maoJog .carta:active{transform:translateY(-6px)}
+#maoJog .carta.armada{transform:translateY(-10px);box-shadow:0 0 0 4px #fde047,0 8px 14px #0008}
+#maoJog .carta.apagada{filter:grayscale(.8) brightness(.7)}
+.selo{position:absolute;right:3px;bottom:3px;background:#facc15;color:#241000;border:2px solid #1b1636;border-radius:12px;font-weight:900;font-size:calc(var(--w)*.15);padding:0 5px}
+.voadora{position:fixed!important;z-index:30;pointer-events:none;margin:0!important}
+.modo{width:min(300px,90%);padding:10px 0;font-size:19px}
+.modo small{display:block;font-size:11px;font-weight:600;opacity:.9}
+.moedas{background:#0007;border-radius:20px;padding:6px 14px;font-weight:900}
+#menu{gap:10px}
+#menu h1{font-size:34px}
+#loja,#mochila,#escolha{background:#080c24f5}
+#loja{justify-content:flex-start;gap:10px}
+.item{display:flex;gap:8px;align-items:center;width:100%;background:#ffffff18;border-radius:14px;padding:9px}
+.item div{flex:1;font-size:12px;line-height:1.35}
+.item b{display:block;font-size:15px;color:#fde047}
+.item button{border:0;border-radius:20px;background:#22c55e;color:#fff;font-weight:900;padding:9px 12px;min-width:84px}
+.item button:disabled{opacity:.35}
+#giro{font-size:20px;font-weight:900;min-height:54px;text-align:center;display:flex;align-items:center;justify-content:center;gap:10px}
+#giro .carta{--w:64px}
+#oponentes{display:flex;gap:4px;justify-content:center}
+.opo{flex:1;min-width:0;text-align:center;border-radius:12px;padding:3px;border:2px solid transparent}
+.opo.vez{border-color:#fde047;background:#fde04722}
+.opo.fora{opacity:.35}
+.opo .tag{font-size:12px;white-space:nowrap;display:inline-block}
+.opo .mao{min-height:calc(var(--w)*.8);padding:3px 0 0;overflow:hidden;justify-content:center}
+.opo .carta{--w:min(13vw,7.5vh,66px);margin-right:-4px}
+.quatro .opo .carta{--w:min(8vw,5vh,40px);margin-right:calc(var(--w)*-.65)}
+.botoes{display:flex;gap:5px}
+.botoes button{border:0;border-radius:20px;font-weight:900;padding:7px 10px;font-size:12px;background:#38bdf8;color:#06283d}
+.botoes button:disabled{opacity:.35}
+#jackpot{background:linear-gradient(90deg,#fde047,#f472b6);color:#3b0764}
+#desistir{border:0;border-radius:20px;background:#e11d48;color:#fff;font-weight:900;padding:8px 14px;white-space:nowrap}
+#sorteInfo{position:absolute;left:6px;bottom:2px;font-size:12px;font-weight:800;background:#0008;border-radius:10px;padding:2px 8px;z-index:5}
+#sorteInfo:empty{display:none}
+#maoJog .carta.sorte{touch-action:none}
+.botoes{margin-left:auto}
+.botoes button,#vender{white-space:nowrap;font-size:11px;padding:8px 7px}
+.nome .tag{white-space:nowrap}
+#online{background:#06251ff7}
+#entrada{width:230px;text-align:center;font-size:30px;font-weight:900;letter-spacing:6px;border-radius:16px;border:0;padding:8px;user-select:text;-webkit-user-select:text}
+#codigo{font-size:42px;font-weight:900;letter-spacing:8px;color:#fde047;user-select:text;-webkit-user-select:text}
+#codigo:empty{display:none}
+    #lobbyStatus{width:min(340px,100%);padding:12px;border-radius:14px;background:#ffffff18;text-align:center;font-weight:800;line-height:1.45}
+    #copiarCodigo{background:#7c3aed;font-size:16px}
+    #iniciarOnline{background:#16a34a}
+    #iniciarOnline:disabled{opacity:.4}
+#engrenagem{border:0;border-radius:20px;background:#0007;font-size:15px;padding:3px 10px}
+#config,#ranking{background:#080c24f7;z-index:25}
+#ranking{justify-content:flex-start}
+.linhaNome{display:flex;gap:6px;width:100%}
+.linhaNome input{flex:1;min-width:0;font-size:18px;border:0;border-radius:14px;padding:9px 12px;user-select:text;-webkit-user-select:text}
+.linhaNome button{border:0;border-radius:14px;background:#22c55e;color:#fff;font-weight:900;padding:0 14px}
+#lista{width:100%;list-style:none}
+#lista li{display:flex;gap:8px;background:#ffffff16;border-radius:10px;padding:8px 12px;margin-bottom:5px;font-weight:700}
+#lista li span{flex:1}
+#lista li.eu{background:#ca8a04}
+#estadoRanking,#minhas{text-align:center;font-size:14px}
+#reacoes{display:flex;justify-content:center;gap:7px;padding:3px;flex-wrap:wrap}#reacoes button{border:0;border-radius:18px;background:#ffffff25;font-size:23px;padding:5px 9px}#reacaoTela{position:absolute;left:50%;top:38%;transform:translate(-50%,-50%);font-size:64px;z-index:50;pointer-events:none;text-shadow:0 4px 12px #000;display:none}
+</style>
+</head>
+<body>
+<div id="app">
+  <div id="jogo">
+    <div class="nome"><span class="tag" id="modoNome"></span><span style="display:flex;gap:6px"><button id="engrenagem" aria-label="Configurações">⚙️</button><button id="sair">MENU</button></span></div>
+    <div id="oponentes"></div>
+    <div id="alvo"></div>
+    <div id="mesa"><div id="pilha"></div><div id="monte"><div id="verso"></div><div id="qtd">25</div></div><div id="sorteInfo"></div></div>
+    <div id="aviso"><span id="texto"></span><button id="encerrar" class="oculto">ENCERRAR JOGADA</button><button id="desistir" class="oculto">DESISTIR</button></div>
+    <div class="nome"><span class="tag">🙂 VOCÊ</span><span class="tag perm oculto" id="permJog">DOSE DUPLA</span><span class="botoes"><button id="jackpot">🎰 JACKPOT</button><button id="abrirMochila">🎒 MOCHILA</button><button id="vender">💸 VENDER +200</button></span></div>
+    <div class="mao" id="maoJog"></div>
+    <div id="reacoes" class="oculto"><button data-emoji="😂">😂</button><button data-emoji="😱">😱</button><button data-emoji="😎">😎</button><button data-emoji="👏">👏</button><button data-emoji="🔥">🔥</button><button data-emoji="🤡">🤡</button><button data-emoji="😭">😭</button><button data-emoji="🤝">🤝</button></div><div id="reacaoTela"></div>
+  </div>
+  <div id="balao"></div>
+  <div id="menu" class="tela">
+    <div id="vitrine" style="display:flex"></div>
+    <h1>COBRE<br>ESSA!</h1>
+    <span class="moedas">🪙 <span class="saldo">0</span> moedas</span>
+    <button class="botao modo" data-modo="facil">▶ FÁCIL<small>bot distraído e 25% de sorte para você</small></button>
+    <button class="botao modo" data-modo="medio" style="background:#eab308">▶ MÉDIO<small>o jogo normal</small></button>
+    <button class="botao modo" data-modo="dificil" style="background:#dc2626">▶ DIFÍCIL<small>bot tem 10% de sorte para negação e reversão</small></button>
+    <button class="botao modo" data-modo="quatro" style="background:#0ea5e9">▶ 4 PESSOAS<small>você contra 3 bots médios</small></button>
+    <button class="botao modo" data-modo="missao" style="background:#7c3aed">🏅 MISSÃO <span id="progresso"></span><small>vença 10 partidas e ganhe o prêmio</small></button>
+    <span id="bonusMenu"></span>
+    <button class="botao modo" id="abrirOnline" style="background:#059669">🌐 ONLINE<small>2 jogadores com código de sala</small></button>
+    <button class="botao modo" id="abrirLoja" style="background:#f97316">🛒 LOJINHA</button>
+    <button class="botao modo" id="abrirRanking" style="background:#ca8a04">🏆 RANKING</button>
+    <button class="botao sec modo" id="comoJogar">COMO JOGAR</button>
+    <button class="botao modo" id="abrirConfig" style="background:#475569">⚙️ CONFIGURAÇÕES</button>
+  </div>
+  <div id="loja" class="tela oculto">
+    <h2>🛒 Lojinha</h2><span class="moedas">🪙 <span class="saldo">0</span> moedas</span>
+    <div id="itens" style="display:contents"></div>
+    <div class="item"><div><b>🎡 Roleta</b>50% carta baixa · 30% carta alta (1000+) · 15% especial · 5% jackpot 9000</div><button id="girar">🪙 100</button></div>
+    <div id="giro"></div>
+    <button class="botao sec" id="fecharLoja">VOLTAR</button>
+  </div>
+  <div id="mochila" class="tela oculto">
+    <h2>🎒 Mochila</h2><p style="font-size:13px;text-align:center">Usar é opcional. Cartas só são gastas quando jogadas ou vendidas.</p>
+    <div id="meus" style="display:contents"></div>
+    <button class="botao sec" id="fecharMochila">VOLTAR AO JOGO</button>
+  </div>
+  <div id="escolha" class="tela oculto"><h2 id="pergunta"></h2><div id="alvos" style="display:contents"></div><button class="botao sec" id="cancelar">CANCELAR</button></div>
+  <div id="online" class="tela oculto">
+    <h2>🌐 Lobby online</h2>
+    <p style="font-size:14px;text-align:center">Entre no lobby global e desafie alguém que esteja disponível.</p>
+    <input id="nomeLobby" maxlength="14" placeholder="Seu apelido" aria-label="Seu apelido">
+    <button class="botao" id="conectarLobby">ENTRAR NO LOBBY</button>
+    <div id="lobbyStatus">Informe seu apelido para aparecer na lista.</div>
+    <div id="listaLobby" style="width:100%;display:flex;flex-direction:column;gap:8px"></div>
+    <div id="conviteLobby" class="oculto" style="background:#111827;padding:12px;border-radius:14px;width:100%;text-align:center">
+      <b id="textoConvite">Desafio recebido</b><div style="display:flex;gap:8px;margin-top:10px;justify-content:center">
+      <button id="aceitarConvite" class="botao" style="width:48%;font-size:17px">ACEITAR</button><button id="recusarConvite" class="botao sec" style="width:48%;font-size:17px">RECUSAR</button></div>
+    </div>
+    <div id="codigo" class="oculto"></div><button class="botao oculto" id="iniciarOnline" disabled>▶ INICIAR PARTIDA</button>
+    <p id="estadoRede" style="text-align:center;min-height:32px"></p>
+    <button class="botao sec" id="sairOnline" style="background:#64748b">SAIR DO LOBBY</button>
+  </div>
+  <div id="ranking" class="tela oculto">
+    <h2>🏆 Ranking de vitórias</h2>
+    <div class="linhaNome"><input id="apelido" maxlength="14" placeholder="seu apelido" aria-label="Apelido"><button id="salvarNome">SALVAR</button></div>
+    <p id="minhas"></p><ol id="lista"></ol><p id="estadoRanking"></p>
+    <button class="botao sec" id="fecharRanking">VOLTAR</button>
+  </div>
+  <div id="config" class="tela oculto">
+    <h2>⚙️ Configurações</h2>
+    <button class="botao modo" id="cfgMusica"></button>
+    <button class="botao modo" id="cfgEfeitos"></button>
+    <button class="botao sec" id="fecharConfig">VOLTAR</button>
+  </div>
+  <div id="regras" class="tela oculto">
+    <h2>Como jogar</h2>
+    <p>Cada carta tem <b>dois valores</b>: o de cima e o da lateral. Quem recebe uma carta precisa cobrir <b>os dois</b> com valores iguais ou maiores.</p>
+    <p>Use <b>1 carta ou 2 somadas</b>. Uma carta que cobre só um lado limpa esse lado, e você fica devendo o outro, que precisa ser coberto por <b>uma única carta</b>. A <b>última carta</b> que você jogar é a que o oponente terá de cobrir.</p>
+    <p><b>Compre</b> (toque no monte) até ter 1 carta ou um par que cubra. Com o monte vazio, quem não conseguir cobrir <b>perde</b>.</p>
+    <p><b>💸 Vender:</b> toque em VENDER e depois na carta. Ela sai da mão e sua dívida sobe 200 (sem dívida, você passa a dever 200 nos dois lados).</p>
+    <p><b>Limite de vendas:</b> cada jogador (e cada bot) pode vender no máximo 7 cartas por partida.</p>
+    <p><b>🔒 Trava de venda:</b> se você consegue cobrir ou jogar, não pode vender uma carta que tire essa possibilidade.</p>
+    <p><b>🔁 Trocar mãos:</b> troca suas cartas com as de um oponente.</p>
+    <p><b>🍀 Sorte:</b> arraste até o montinho. A próxima compra tem 20% de sorte de vir uma carta boa.</p>
+    <p><b>🎰 Jackpot:</b> 1 vez por partida, quando houver dívida. 25% de chance de quitar tudo e ganhar a carta 9000/9000. Nos outros 75%, a dívida sobe 200 nos dois lados.</p>
+    <p><b>4 pessoas:</b> quem não conseguir continuar sai. O último que sobrar vence.</p>
+    <p><b>🪙 Moedas:</b> cada vitória vale 100.</p>
+    <p><b>🔄 Reversão:</b> o que falta cobrir volta para quem lançou.</p>
+    <p><b>💰 Pedágio:</b> toque nele e depois numa carta normal. Soma o valor aos dois lados.</p>
+    <p><b>🚫 Negação:</b> anula a dívida. Depois jogue uma carta normal para cobrar o oponente.</p>
+    <p><b>✌️ Dose dupla:</b> lance primeiro, à vista do oponente. As próximas duas cartas normais somam um valor duplo. Vale usar pedágio junto.</p>
+    <button class="botao" id="fechar">ENTENDI</button>
+  </div>
+  <div id="fim" class="tela oculto">
+    <h1 id="resultado"></h1><p id="motivo" style="text-align:center"></p>
+    <button class="botao" id="denovo">JOGAR DE NOVO</button>
+    <button class="botao sec" id="voltar">MENU</button>
+  </div>
+</div>
+<script src="https://cdn.socket.io/4.7.5/socket.io.min.js"></script>
+<script>
+"use strict";
+const $=id=>document.getElementById(id);
+const embaralhar=a=>{ for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];} return a; };
+let ritmo=1;
+const pausa=ms=>new Promise(r=>setTimeout(r,ms*ritmo));
+
+// ---------- Desenhos das cartas ----------
+const CENAS=[
+ // vulcão
+ '<path d="M0 40L18 10h8l18 30z" fill="#5b2333"/><path d="M18 10h8l3 9-4-3-3 7-3-6-4 3z" fill="#ffb000"/><circle cx="22" cy="4" r="3" fill="#ff5d00"/><circle cx="31" cy="6" r="1.6" fill="#ffd000"/>',
+ // foguete
+ '<path d="M22 3c9 8 9 19 5 27H17C13 22 13 11 22 3z" fill="#fff"/><circle cx="22" cy="15" r="4" fill="#38bdf8" stroke="#1e3a8a"/><path d="M17 23l-7 11 8-4zM27 23l7 11-8-4z" fill="#ef4444"/><path d="M18 31l4 9 4-9z" fill="#fbbf24"/>',
+ // cristal
+ '<path d="M22 3l13 13-13 23L9 16z" fill="#67e8f9"/><path d="M22 3l5 13-5 23-5-23z" fill="#cffafe"/><path d="M9 16h26" stroke="#0891b2"/>',
+ // coroa
+ '<path d="M6 32l-2-22 11 10 7-14 7 14 11-10-2 22z" fill="#facc15" stroke="#92400e"/><rect x="6" y="32" width="32" height="5" fill="#d97706"/><circle cx="22" cy="25" r="3" fill="#e11d48"/>',
+ // espada
+ '<path d="M20 4l2-3 2 3v24h-4z" fill="#e2e8f0" stroke="#475569"/><rect x="12" y="27" width="20" height="4" rx="2" fill="#f59e0b"/><rect x="20" y="31" width="4" height="8" fill="#78350f"/>',
+ // planeta
+ '<circle cx="22" cy="20" r="11" fill="#fb923c"/><path d="M13 15q9 5 19 0M12 23q10 5 20 0" stroke="#c2410c" stroke-width="2" fill="none"/><ellipse cx="22" cy="21" rx="20" ry="5" fill="none" stroke="#fde68a" stroke-width="2" transform="rotate(-18 22 21)"/>',
+ // poção
+ '<path d="M18 5h8v10c13 7 9 23-4 23S5 22 18 15z" fill="#e9d5ff"/><path d="M11 26h22c0 16-22 16-22 0z" fill="#22c55e"/><circle cx="19" cy="22" r="2" fill="#86efac"/><rect x="17" y="2" width="10" height="4" fill="#92400e"/>',
+ // árvore e lua
+ '<circle cx="34" cy="8" r="5" fill="#fef08a"/><rect x="19" y="25" width="6" height="13" fill="#78350f"/><circle cx="22" cy="19" r="11" fill="#16a34a"/><circle cx="14" cy="24" r="7" fill="#22c55e"/><circle cx="29" cy="25" r="7" fill="#15803d"/>',
+ // onda
+ '<circle cx="31" cy="10" r="6" fill="#fde047"/><path d="M0 28q10-24 24-12-10 0-8 8 10 8 28-1v17H0z" fill="#0284c7"/><path d="M0 33q11-7 22 0t22 0v7H0z" fill="#7dd3fc"/>',
+ // peixe
+ '<ellipse cx="20" cy="21" rx="14" ry="10" fill="#f97316"/><path d="M32 21l10-10v20z" fill="#ea580c"/><circle cx="13" cy="18" r="3" fill="#fff"/><circle cx="13" cy="18" r="1.4"/><path d="M21 12v18M27 15v12" stroke="#fff" stroke-width="2"/>'
+];
+const FUNDOS=['#7c3aed','#db2777','#2563eb','#0d9488','#dc2626','#4338ca','#c026d3','#0369a1'];
+const ESPECIAIS={
+ troca:{nome:'TROCAR MÃOS',cor:'#0891b2',arte:'<rect x="8" y="26" width="22" height="32" rx="4" fill="#fff"/><rect x="40" y="40" width="22" height="32" rx="4" fill="#fde047"/><path d="M34 33h14v-6l12 9-12 9v-6H34z" fill="#fde047"/><path d="M36 63H22v6l-12-9 12-9v6h14z" fill="#fff"/>'},
+ sorte:{nome:'SORTE',cor:'#15803d',arte:'<g fill="#86efac" stroke="#fff" stroke-width="2"><circle cx="26" cy="39" r="11"/><circle cx="44" cy="39" r="11"/><circle cx="26" cy="57" r="11"/><circle cx="44" cy="57" r="11"/></g><circle cx="35" cy="48" r="5" fill="#facc15"/>'},
+ rev:{nome:'REVERSÃO',cor:'#7c3aed',arte:'<path d="M14 40a21 21 0 0136-8" fill="none" stroke="#fff" stroke-width="8"/><path d="M57 20v22H35z" fill="#fff"/><path d="M56 58a21 21 0 01-36 8" fill="none" stroke="#fde047" stroke-width="8"/><path d="M13 78V56h22z" fill="#fde047"/>'},
+ neg:{nome:'NEGAÇÃO',cor:'#b91c1c',arte:'<circle cx="35" cy="49" r="23" fill="#fff"/><circle cx="35" cy="49" r="23" fill="none" stroke="#111" stroke-width="7"/><path d="M19 33l32 32" stroke="#111" stroke-width="7"/>'},
+ dup:{nome:'DOSE DUPLA',cor:'#ea580c',arte:'<rect x="12" y="28" width="28" height="40" rx="5" fill="#fff" transform="rotate(-14 26 48)"/><rect x="30" y="28" width="28" height="40" rx="5" fill="#fde047" transform="rotate(14 44 48)"/><text x="35" y="58" font-size="28" font-weight="900" text-anchor="middle" fill="#7c2d12">x2</text>'},
+ ped:{nome:'PEDÁGIO',cor:'#047857',arte:'<circle cx="35" cy="47" r="23" fill="#facc15" stroke="#fff" stroke-width="4"/>'}
+};
+function desenho(c){
+  if(c.tipo==='normal'){
+    if(c.jackpot) return `<svg viewBox="0 0 70 98"><rect width="70" height="98" fill="#111827"/><rect x="3" y="3" width="64" height="92" rx="7" fill="none" stroke="#fde047" stroke-width="2"/>
+    <path d="M43 36l5 13h14l-11 8 4 14-12-8-12 8 4-14-11-8h14z" fill="#f472b6" stroke="#fde047" stroke-width="2"/><text x="43" y="85" font-size="8" font-weight="900" text-anchor="middle" fill="#fde047">JACKPOT</text>
+    <g font-family="Arial Black,Arial" font-weight="900" text-anchor="middle" fill="#fde047"><text x="38" y="19" font-size="16">${c.t}</text><text transform="translate(16 58) rotate(-90)" font-size="15">${c.s}</text></g></svg>`;
+    const raro=c.raro;
+    return `<svg viewBox="0 0 70 98"><rect width="70" height="98" fill="${raro?'#facc15':FUNDOS[c.arte%FUNDOS.length]}"/>
+    <rect x="20" y="21" width="46" height="73" rx="6" fill="${raro?'#3b0764':'#fff8e8'}"/>
+    <g transform="translate(21 34)"><circle cx="22" cy="21" r="21" fill="${raro?'#a21caf':'#1e1b4b'}" opacity="${raro?.9:.88}"/>${CENAS[c.arte%CENAS.length]}</g>
+    <path d="M25 27h36M25 88h36" stroke="${raro?'#facc15':FUNDOS[c.arte%FUNDOS.length]}" stroke-width="2" stroke-dasharray="2 3"/>
+    ${raro?'<text x="43" y="86" font-size="8" font-weight="900" text-anchor="middle" fill="#fde047">★ RARA ★</text>':''}
+    <g font-family="Arial Black,Arial" font-weight="900" text-anchor="middle" fill="${raro?'#1b1636':'#fff'}">
+    <text x="38" y="16" font-size="16">${c.t}</text><text transform="translate(15.5 58) rotate(-90)" font-size="15">${c.s}</text></g></svg>`;
+  }
+  const e=ESPECIAIS[c.tipo];
+  return `<svg viewBox="0 0 70 98"><rect width="70" height="98" fill="${e.cor}"/><rect x="4" y="4" width="62" height="90" rx="7" fill="none" stroke="#fff" stroke-width="1.5" stroke-dasharray="4 3"/>${e.arte}
+  <g font-family="Arial" font-weight="900" text-anchor="middle" fill="#fff"><text x="35" y="17" font-size="${c.tipo==='dup'?8.5:9.5}">${e.nome}</text>
+  ${c.tipo==='ped'?`<text x="35" y="53" font-size="17" fill="#14532d">+${c.bonus}</text><text x="35" y="86" font-size="8">NOS DOIS LADOS</text>`:'<text x="35" y="87" font-size="8">ESPECIAL</text>'}</g></svg>`;
+}
+const VERSO='<svg viewBox="0 0 70 98"><rect width="70" height="98" fill="#312e81"/><rect x="5" y="5" width="60" height="88" rx="7" fill="#4f46e5" stroke="#fde047" stroke-width="2"/><path d="M35 20l22 29-22 29-22-29z" fill="#db2777"/><path d="M35 32l13 17-13 17-13-17z" fill="#fde047"/><circle cx="35" cy="49" r="6" fill="#312e81"/></svg>';
+function elCarta(c,verso){
+  const d=document.createElement('div'); d.className='carta';
+  d.innerHTML=verso?VERSO:desenho(c);
+  if(!verso&&c.extra){ const s=document.createElement('div'); s.className='selo'; s.textContent='+'+c.extra; d.appendChild(s); }
+  return d;
+}
+
+// ---------- Progresso salvo no aparelho ----------
+const S={moedas:0,itens:{derrubador:0,sorte:0,garantia:0,ped:0},cartas:[],missao:0,bonus:0};
+try{ Object.assign(S,JSON.parse(localStorage.getItem('cobreEssa')||'{}')); }catch(e){}
+const salvar=()=>{ try{ localStorage.setItem('cobreEssa',JSON.stringify(S)); }catch(e){} };
+const ITENS={
+ derrubador:{nome:'💥 Derrubador',preco:300,desc:'Um bot perde 2 cartas da mão.'},
+ sorte:{nome:'🍀 Sorte 30%',preco:200,desc:'Sua próxima compra tem 30% de sorte de vir 1 carta boa.'},
+ garantia:{nome:'🛡️ Garantia',preco:100,desc:'+10% de chance no jackpot (de 25% para 35%) na partida.'},
+ ped:{nome:'💰 Pedágio +200',preco:50,desc:'Soma 200 nos dois lados de uma carta.'}
+};
+const JACK=()=>({tipo:'normal',t:9000,s:9000,jackpot:true,arte:0});
+
+// ---------- Baralho: 4 cartas por jogador e 25 no monte ----------
+function criarBaralho(qtdJog){
+  const usados=new Set(), cartas=[]; let id=0;
+  const valor=(min,max)=>{ let v; do v=(min+Math.floor(Math.random()*((max-min)/25+1))*25); while(usados.has(v)); usados.add(v); return v; };
+  // maioria comuns, 2 fortes e só 1 ou 2 raríssimas
+  const raras=Math.random()<.35?2:1, nNormais=qtdJog===4?27:22;
+  for(let i=0;i<nNormais;i++){
+    const raro=i<raras, forte=!raro&&i<raras+2;
+    const f=()=>raro?valor(3500,5000):forte?valor(1800,2800):valor(100,1700);
+    cartas.push({id:id++,tipo:'normal',t:f(),s:f(),arte:i,raro});
+  }
+  const esp=qtdJog===4?['rev','rev','rev','neg','neg','neg','dup','dup','troca','sorte','sorte']:['rev','rev','neg','neg','dup','dup','troca','sorte','sorte'];
+  for(const t of esp) cartas.push({id:id++,tipo:t});
+  for(const b of (qtdJog===4?[200,200,500]:[200,500])) cartas.push({id:id++,tipo:'ped',bonus:b});
+  return cartas;
+}
+function distribuir(n){
+  for(;;){
+    const b=embaralhar(criarBaralho(n)), m=Array.from({length:n},(_,p)=>b.slice(p*4,p*4+4));
+    // cada mão começa com ao menos 2 normais e sem cartas raras
+    if(m.every(h=>h.filter(c=>c.tipo==='normal').length>=2 && !h.some(c=>c.raro))) return {maos:m,monte:b.slice(n*4)};
+  }
+}
+
+// ---------- Estado e regras ----------
+let G=null, partida=0;
+const normais=p=>G.maos[p].filter(c=>c.tipo==='normal');
+const tem=(p,t)=>G.maos[p].find(c=>c.tipo===t);
+const deve=()=>G.divida.t>0||G.divida.s>0;
+const somaPed=p=>G.maos[p].reduce((a,c)=>a+(c.tipo==='ped'?c.bonus:0),0);
+const rotulo=p=>p===0?'Você':G.rede?'O oponente':G.n===4?'Bot '+p:'O bot';
+// no online o criador gera o texto com marcas e cada aparelho lê do seu ponto de vista
+const nome=p=>G.rede&&!G.convidado?`§${p}§`:rotulo(p);
+const traduzir=(txt,eu)=>txt.replace(/§([01])§/g,(_,p)=>+p===eu?'Você':'O oponente');
+function anunciar(msg,ms=1100){
+  if(!G.rede) return falar(msg,ms);
+  enviar({t:'fala',msg:traduzir(msg,1),ms});
+  return falar(traduzir(msg,0),ms);
+}
+const rivais=p=>G.maos.map((_,i)=>i).filter(i=>i!==p&&!G.fora[i]);
+const proximo=p=>{ do p=(p+1)%G.n; while(G.fora[p]); return p; };
+// No máximo 2 cartas normais para pagar cada dívida
+const vagas=()=>Math.max(0,2-G.usadas);
+const cobre=(cs,x)=>cs.reduce((a,c)=>a+c.t,x)>=G.divida.t && cs.reduce((a,c)=>a+c.s,x)>=G.divida.s;
+function cobreComMao(p,semMochila){
+  const mao=G.maos[p].filter(c=>!(semMochila&&c.mochila));
+  const n=mao.filter(c=>c.tipo==='normal'), x=mao.reduce((a,c)=>a+(c.tipo==='ped'?c.bonus:0),0), v=vagas();
+  return (v>=1&&n.some(c=>cobre([c],x))) || (v>=2&&n.some((c,i)=>n.slice(i+1).some(o=>cobre([c,o],x))));
+}
+// Uma carta pode ser jogada se cobre tudo, se faz par com outra, ou se limpa um dos lados
+function podeJogar(p,c,extra){
+  if(!deve()) return true;
+  const t=c.t+extra, sd=c.s+extra;
+  if(vagas()<1) return false;
+  if(t>=G.divida.t&&sd>=G.divida.s) return true;
+  if(vagas()<2) return false;
+  if((G.divida.t>0&&t>=G.divida.t)||(G.divida.s>0&&sd>=G.divida.s)) return true;
+  return normais(p).some(o=>o!==c&&cobre([c,o],somaPed(p)));
+}
+const jogaveis=p=>normais(p).filter(c=>podeJogar(p,c,somaPed(p)));
+// cartas trazidas da mochila nunca impedem a compra: usar é opcional
+const podeComprar=p=>G.monte.length>0 && (deve()?!cobreComMao(p,true):!normais(p).some(c=>!c.mochila));
+const podeEncerrar=p=>!deve() && G.dupla[p] && G.dupla[p].n>0;
+const podeTrocar=p=>!!tem(p,'troca') && rivais(p).some(r=>G.maos[r].some(c=>!c.mochila));
+function temSaida(p){
+  if(G.monte.length||podeEncerrar(p)||podeTrocar(p)) return true;
+  if(!deve()) return normais(p).length>0;
+  return jogaveis(p).length>0 || !!tem(p,'rev') || !!(tem(p,'neg')&&normais(p).length);
+}
+// recursos opcionais que ainda poderiam salvar o jogador
+const reserva=()=>!G.rede&&((deve()&&!G.jackpotUsado) || mochilaLivre().length>0 || S.itens.ped>0);
+function tirar(p,c){
+  G.maos[p].splice(G.maos[p].indexOf(c),1);
+  if(c.mochila){ // só agora o item é gasto
+    if(c.mochila==='ped') S.itens.ped=Math.max(0,S.itens.ped-1);
+    else S.cartas=S.cartas.filter(x=>x.mid!==c.mochila);
+    salvar();
+  }
+}
+const quem=nome;
+
+function falar(msg,ms=1100){
+  const b=$('balao'); b.textContent=msg; b.classList.add('ver');
+  return pausa(ms).then(()=>b.classList.remove('ver'));
+}
+async function voar(c,de,para,verso){
+  if(!de||!para) return;
+  efeito(para===$('pilha')?'carta':'compra');
+  const a=de.getBoundingClientRect(), b=para.getBoundingClientRect(), el=elCarta(c,verso);
+  const w=$('verso').firstChild?.offsetWidth||70;
+  el.classList.add('voadora'); el.style.width=w+'px'; el.style.height=w*1.4+'px';
+  el.style.left=a.left+a.width/2-w/2+'px'; el.style.top=a.top+a.height/2-w*.7+'px';
+  document.body.appendChild(el);
+  const an=el.animate([{transform:'none'},{transform:`translate(${b.left+b.width/2-a.left-a.width/2}px,${b.top+b.height/2-a.top-a.height/2}px) rotate(360deg)`}],{duration:Math.max(1,360*ritmo),easing:'ease-in-out',fill:'forwards'});
+  await Promise.race([an.finished,new Promise(r=>setTimeout(r,500))]); el.remove();
+}
+
+function desenharTela(){
+  if(!G) return;
+  if(G.rede&&!G.convidado) enviarEstado();
+  const mj=$('maoJog'), minha=G.vez===0&&!G.ocupado;
+  const rolagem=mj.scrollLeft; mj.innerHTML='';
+  for(const c of G.maos[0]){
+    const el=elCarta(c); el.dataset.id=c.id;
+    if(G.armadas.includes(c.id)) el.classList.add('armada');
+    if(!G.vendendo && (!minha || (!deve()&&(c.tipo==='rev'||c.tipo==='neg')) || (c.tipo==='dup'&&G.dupla[0]) || (c.tipo==='normal'&&!podeJogar(0,c,somaPed(0))))) el.classList.add('apagada');
+    if(c.tipo==='sorte'){ el.classList.add('sorte'); arrastavel(c,el); } else el.onclick=()=>tocarCarta(c,el);
+    mj.appendChild(el);
+  }
+  mj.scrollLeft=rolagem;
+  const op=$('oponentes'); op.innerHTML=''; op.className=G.n===4?'quatro':''; op.id='oponentes';
+  for(let p=1;p<G.n;p++){
+    const d=document.createElement('div'); d.className='opo'+(G.vez===p?' vez':'')+(G.fora[p]?' fora':'');
+    d.innerHTML=`<span class="tag">${G.rede?'🙂 OPONENTE':'🤖 '+(G.n===4?'BOT '+p:'BOT')} · ${G.fora[p]?'saiu':G.maos[p].length}</span> ${G.dupla[p]?`<span class="tag perm">✌️ ${G.dupla[p].n}/2</span>`:''}<div class="mao" id="mao${p}"></div>`;
+    op.appendChild(d);
+    G.maos[p].forEach(()=>d.lastChild.appendChild(elCarta(null,true)));
+  }
+  $('qtd').textContent=G.monte.length+' no monte';
+  $('monte').classList.toggle('vazio',!G.monte.length);
+  $('monte').classList.toggle('chama',minha&&podeComprar(0));
+  $('permJog').classList.toggle('oculto',!G.dupla[0]);
+  if(G.dupla[0]) $('permJog').textContent='✌️ '+G.dupla[0].n+'/2';
+  const sorte=[];
+  if(G.sorteFixa) sorte.push(Math.round(G.sorteFixa*100)+'% na partida');
+  if(G.sorteProx[0].length) sorte.push('próxima compra +'+G.sorteProx[0].map(v=>v*100+'%').join(' +'));
+  $('sorteInfo').textContent=sorte.length?'🍀 '+sorte.join(' · '):'';
+  const jp=$('jackpot'); jp.disabled=!minha||G.jackpotUsado||!deve();
+  jp.textContent=G.jackpotUsado?'🎰 USADO':'🎰 '+(G.garantia?35:25)+'%';
+  $('abrirMochila').disabled=!minha;
+  jp.classList.toggle('oculto',G.rede); $('abrirMochila').classList.toggle('oculto',G.rede);
+  const restam=LIMITE_VENDAS-G.vendas[0], bv=$('vender');
+  bv.disabled=!minha||!G.maos[0].length||restam<1; bv.classList.toggle('ativo',G.vendendo);
+  bv.textContent=G.vendendo?'✖ CANCELAR':`💸 VENDER (${restam}/7)`; mj.classList.toggle('venda',G.vendendo);
+  // pilha: cada carta nova cobre a anterior, deixando os dois números à mostra
+  const pl=$('pilha'); pl.innerHTML='';
+  const w=$('verso').firstChild.offsetWidth, h=w*1.4;
+  const cw=Math.max(40,Math.min(w*1.35,pl.clientWidth*.6,pl.clientHeight/1.4*.72));
+  const vis=G.pilha.slice(-5), dx=cw*.29, dy=cw*1.4*.215;
+  const x0=Math.max(2,(pl.clientWidth-cw-dx*(vis.length-1))/2), y0=Math.max(2,(pl.clientHeight-cw*1.4-dy*(vis.length-1))/2);
+  const py=vis.length>1?Math.min(dy,(pl.clientHeight-cw*1.4-4)/(vis.length-1)):0;
+  vis.forEach((c,i)=>{
+    const el=elCarta(c); el.style.setProperty('--w',cw+'px');
+    el.style.left=x0+i*dx+'px'; el.style.top=y0+i*Math.max(py,dy*.8)+'px'; pl.appendChild(el);
+  });
+  const d=G.divida;
+  $('alvo').innerHTML=deve()
+    ? `<div>${G.vez===0?'VOCÊ precisa cobrir':rotulo(G.vez).toUpperCase()+' precisa cobrir'}</div><div class="v">⬆ Cima: ${d.t||'✔'} &nbsp; ⬅ Lado: ${d.s||'✔'}</div>`
+    : `<div class="v">${G.vez===0?'Sua vez de lançar':rotulo(G.vez)+' vai lançar'}</div>`;
+  $('encerrar').classList.toggle('oculto',!(minha&&podeEncerrar(0)));
+  const preso=minha&&!temSaida(0);
+  $('desistir').classList.toggle('oculto',!preso);
+  let t='';
+  if(G.vez!==0) t=rotulo(G.vez)+(G.rede?' está jogando...':' pensando...');
+  else if(!G.ocupado){
+    if(preso) t='Sem saída na mão. Use jackpot/mochila ou desista';
+    else if(G.vendendo) t='Toque na carta que quer vender';
+    else if(G.armadas.length) t='Agora toque numa carta normal';
+    else if(podeComprar(0)) t='Toque no monte para comprar'+(tem(0,'rev')||tem(0,'neg')?' ou use uma especial':'');
+    else if(G.dupla[0]) t='Dose dupla ativa: jogue as cartas';
+    else t='Toque numa carta para jogar';
+  }
+  $('texto').textContent=t;
+}
+
+// ---------- Ações (valem para você e para o bot) ----------
+async function jogar(p,c,peds,origem){
+  if(G.convidado) return pedir({a:'jogar',id:c.id,peds:peds.map(x=>x.id)});
+  if(G.rede) G.aguarda=false;
+  G.ocupado=true;
+  const extra=peds.reduce((a,x)=>a+x.bonus,0);
+  tirar(p,c); peds.forEach(x=>tirar(p,x)); G.armadas=[];
+  const g=partida;
+  if(peds.length) emitir('encaixe');
+  await voar({...c,extra},origem||$('mao'+p),$('pilha')); if(g!==partida) return;
+  G.pilha.push({...c,extra});
+  const v={t:c.t+extra,s:c.s+extra}, devia=deve();
+  G.divida={t:Math.max(0,G.divida.t-v.t),s:Math.max(0,G.divida.s-v.s)};
+  if(devia) G.usadas++;
+  let oferta=v; const d=G.dupla[p];
+  if(d){
+    d.n++; d.t+=v.t; d.s+=v.s; oferta={t:d.t,s:d.s};
+    if(d.n<2){
+      if(!deve()&&!normais(p).length) return passar(p,oferta);
+      return seguir();
+    }
+    G.dupla[p]=null;
+  }
+  if(!deve()) return passar(p,oferta);
+  desenharTela();
+  if(devia) await anunciar('Ainda falta cobrir!',800);
+  if(g===partida) seguir();
+}
+async function passar(p,oferta){
+  if(G.convidado) return pedir({a:'encerrar'});
+  if(G.rede) G.aguarda=false;
+  const g=partida;
+  G.dupla[p]=null; G.divida={t:oferta.t,s:oferta.s}; G.autor=p; G.vez=proximo(p); G.usadas=0; G.vendendo=false;
+  desenharTela();
+  await anunciar(`${quem(p)} lançou ⬆ ${oferta.t}  ⬅ ${oferta.s}`,950);
+  if(g===partida) seguir();
+}
+async function especial(p,c,origem,alvo){
+  if(G.convidado) return pedir({a:'especial',id:c.id});
+  if(G.rede) G.aguarda=false;
+  G.ocupado=true; const g=partida;
+  tirar(p,c); G.armadas=[];
+  await voar(c,origem||$('mao'+p),$('pilha')); if(g!==partida) return;
+  G.pilha.push(c); desenharTela();
+  if(c.tipo==='dup'){ G.dupla[p]={n:0,t:0,s:0}; await anunciar(`✌️ ${quem(p)} ativou DOSE DUPLA!`); }
+  if(c.tipo==='neg'){ G.divida={t:0,s:0}; G.usadas=0; await anunciar(`🚫 ${quem(p)} anulou o valor!`); }
+  if(c.tipo==='rev'){
+    G.dupla[p]=null;
+    G.vez=G.autor!==null&&G.autor!==p&&!G.fora[G.autor]?G.autor:proximo(p);
+    G.autor=p; G.usadas=0; G.vendendo=false;
+    await anunciar(`🔄 REVERSÃO! ${nome(G.vez)} tem que cobrir`,1400);
+  }
+  if(c.tipo==='troca'){
+    // cartas da mochila continuam com o dono
+    const a=G.maos[p], b=G.maos[alvo];
+    G.maos[p]=[...a.filter(x=>x.mochila),...b.filter(x=>!x.mochila)];
+    G.maos[alvo]=[...b.filter(x=>x.mochila),...a.filter(x=>!x.mochila)];
+    desenharTela(); await anunciar(`🔁 ${quem(p)} trocou de mãos com ${alvo||G.rede?nome(alvo):'você'}!`,1500);
+  }
+  if(g===partida) seguir();
+}
+const LIMITE_VENDAS=7;
+// Trava: quem consegue cobrir (ou jogar) não pode vender algo que tire essa possibilidade
+function travada(p,c){
+  const antes=G.divida, usadas=G.usadas, havia=deve();
+  const podia=havia?cobreComMao(p,true):G.maos[p].some(x=>x.tipo==='normal'&&!x.mochila);
+  if(!podia) return false;
+  const mao=G.maos[p];
+  G.maos[p]=mao.filter(x=>x!==c);
+  G.divida={t:antes.t+(!havia||antes.t>0?200:0),s:antes.s+(!havia||antes.s>0?200:0)};
+  if(!havia) G.usadas=0;
+  const continua=cobreComMao(p,true);
+  G.maos[p]=mao; G.divida=antes; G.usadas=usadas;
+  return !continua;
+}
+function vender(p,c){
+  if(G.vendas[p]>=LIMITE_VENDAS) return;
+  if(travada(p,c)){ if(p===0) falar('🔒 Venda travada: sem essa carta você não conseguiria cobrir',1500); return; }
+  if(G.convidado) return pedir({a:'vender',id:c.id});
+  G.vendas[p]++; if(G.rede) G.aguarda=false;
+  tirar(p,c); G.armadas=[]; G.vendendo=false;
+  const d=G.divida, havia=deve();
+  // +200 nos lados que ainda estão devendo; sem dívida, nos dois
+  G.divida={t:d.t+(!havia||d.t>0?200:0),s:d.s+(!havia||d.s>0?200:0)};
+  if(!havia){ G.usadas=0; G.autor=null; }
+  G.ocupado=true; const g=partida; desenharTela();
+  anunciar(`💸 ${nome(p)} vendeu uma carta: +200 de dívida`,900).then(()=>{ if(g===partida) seguir(); });
+}
+function sortearCompra(p){
+  const tirarOnde=filtro=>{
+    const op=G.monte.filter(filtro); if(!op.length) return null;
+    const c=op[Math.floor(Math.random()*op.length)]; G.monte.splice(G.monte.indexOf(c),1); return c;
+  };
+  const chances=[...G.sorteProx[p]]; if(p===0&&G.sorteFixa) chances.push(G.sorteFixa);
+  G.sorteProx[p]=[];
+  // cada fonte de sorte é um sorteio próprio
+  if(chances.some(v=>Math.random()<v)){
+    const c=tirarOnde(c=>['rev','neg'].includes(c.tipo)||(c.tipo==='normal'&&c.t+c.s>=2400));
+    if(c){ if(p===0) falar('🍀 Deu sorte!',700); else if(G.rede) enviar({t:'fala',msg:'🍀 Deu sorte!',ms:700}); return c; }
+  }
+  if(p>0&&G.modo==='dificil'&&Math.random()<.1){ const c=tirarOnde(c=>c.tipo==='neg'||c.tipo==='rev'); if(c) return c; }
+  return G.monte.pop();
+}
+async function comprar(p){
+  if(G.convidado) return pedir({a:'comprar'});
+  if(G.rede) G.aguarda=false;
+  G.ocupado=true; const g=partida;
+  const c=sortearCompra(p);
+  await voar(c,$('monte'),$(p?'mao'+p:'maoJog'),p>0); if(g!==partida) return;
+  G.maos[p].push(c); G.armadas=[];
+  if(p===0) somDaCarta(c);
+  seguir();
+  if(p===0) requestAnimationFrame(()=>$('maoJog').scrollTo({left:9999,behavior:'smooth'}));
+}
+function seguir(){
+  const p=G.vez;
+  if(!temSaida(p) && !(p===0&&reserva())) return eliminar(p);
+  G.ocupado=p!==0; G.aguarda=G.rede&&p===1; desenharTela();
+  if(p!==0&&!G.rede) vezDoBot();
+}
+async function eliminar(p){
+  const g=partida; G.ocupado=true;
+  if(G.rede) return terminar(p!==0,`${nome(p)} não conseguiu continuar com o monte vazio.`);
+  const motivo=deve()?`${p?'não conseguiu':'Você não conseguiu'} cobrir ⬆ ${G.divida.t} ⬅ ${G.divida.s}`:`${p?'ficou':'Você ficou'} sem como jogar`;
+  if(p===0) return terminar(false,motivo+' e o monte acabou.');
+  G.fora[p]=true; G.maos[p]=[]; G.dupla[p]=null;
+  const vivos=rivais(0);
+  if(!vivos.length) return terminar(true,`O monte acabou e ${G.n===4?'o último bot':'o bot'} ${motivo}.`);
+  G.divida={t:0,s:0}; G.usadas=0; G.autor=null; G.vez=proximo(p);
+  desenharTela(); await anunciar(`❌ ${nome(p)} saiu do jogo!`,1400);
+  if(g===partida) seguir();
+}
+async function terminar(venceu,motivo){
+  G.ocupado=true; G.acabou=true; desenharTela(); const g=partida;
+  let premio='';
+  if(venceu){
+    registrarVitoria();
+    S.moedas+=100; premio='\n🪙 +100 moedas';
+    if(G.modo==='missao'){
+      S.missao++;
+      if(S.missao>=10){
+        S.missao=0; S.bonus=5; S.cartas.push({...JACK(),mid:novoMid()}); efeito('jackpot');
+        premio+='\n🏅 MISSÃO COMPLETA! Carta jackpot na mochila e 35% de sorte nas próximas 5 partidas.';
+      } else premio+=`\n🏅 Missão: ${S.missao}/10`;
+    }
+    salvar();
+  }
+  if(G.rede){
+    enviar({t:'fim',venceu:!venceu,motivo:traduzir(motivo,1)});
+    motivo=traduzir(motivo,0);
+  }
+  await pausa(700); if(g!==partida) return;
+  $('denovo').classList.remove('oculto');
+  $('resultado').textContent=venceu?'🏆 VOCÊ VENCEU!':'😵 VOCÊ PERDEU';
+  $('motivo').textContent=motivo+premio; $('motivo').style.whiteSpace='pre-line';
+  $('fim').classList.remove('oculto');
+}
+
+// ---------- Bot (vê apenas as próprias cartas) ----------
+function planoDeCobertura(p){
+  const n=normais(p), peds=G.maos[p].filter(c=>c.tipo==='ped'), planos=[];
+  const lim=Math.min(n.length,24);
+  for(let i=0;i<lim;i++) for(let j=i;j<lim;j++){
+    const cs=i===j?[n[i]]:[n[i],n[j]];
+    if(cs.length>vagas()) continue;
+    for(let k=0;k<(1<<Math.min(peds.length,5));k++){
+      const ps=peds.filter((_,q)=>k&(1<<q)), x=ps.reduce((a,c)=>a+c.bonus,0);
+      const t=cs.reduce((a,c)=>a+c.t,x), s=cs.reduce((a,c)=>a+c.s,x);
+      if(t>=G.divida.t&&s>=G.divida.s){
+        const topo=Math.max(...cs.map(c=>c.t+c.s)); // gasta pouco, mas gosta de deixar carta forte por cima
+        planos.push({cs,ps,custo:cs.length*6000+x*2+(t+s)*.2-topo});
+      }
+    }
+  }
+  planos.sort((a,b)=>a.custo-b.custo);
+  if(!planos.length) return null;
+  if(G.modo==='facil') return planos[Math.floor(Math.random()*planos.length)]; // desperdiça cartas
+  return Math.random()<.78 ? planos[0] : planos[Math.floor(Math.random()*Math.min(5,planos.length))];
+}
+async function vezDoBot(){
+  const g=partida, p=G.vez;
+  await pausa(G.n===4?550:750); if(g!==partida||G.vez!==p) return;
+  const burro=G.modo==='facil';
+  const n=normais(p).sort((a,b)=>(a.t+a.s)-(b.t+b.s));
+  const rev=tem(p,'rev'), neg=tem(p,'neg'), dup=tem(p,'dup'), ped=tem(p,'ped'), sorte=tem(p,'sorte');
+  const alvo=rivais(p).sort((a,b)=>G.maos[b].length-G.maos[a].length)[0];
+  const trocar=()=>especial(p,tem(p,'troca'),null,alvo);
+  const comprarBot=()=>{ if(sorte) usarSorte(p,sorte); return comprar(p); };
+  if(podeTrocar(p) && (burro?Math.random()<.15:G.maos[alvo].length>=G.maos[p].length+2)) return trocar();
+  if(deve()){
+    // distração do bot fácil: vende uma carta sem precisar
+    if(burro && n.length>1 && G.vendas[p]<LIMITE_VENDAS && Math.random()<.35){
+      const op=n.filter(c=>!travada(p,c)); if(op.length) return vender(p,op[Math.floor(Math.random()*op.length)]);
+    }
+    const plano=planoDeCobertura(p);
+    // outra distração: joga carta que não resolve em vez de comprar
+    if(burro && !plano && G.monte.length){ const a=jogaveis(p); if(a.length && Math.random()<.6) return jogar(p,a[0],[]); }
+    if(plano){
+      if(!burro&&G.monte.length<4 && plano.cs.length===2 && Math.random()<.5){ if(rev) return especial(p,rev); if(neg) return especial(p,neg); }
+      if(dup && !G.dupla[p] && n.length>=2 && Math.random()<.85) return especial(p,dup);
+      const ordem=[...plano.cs].sort((a,b)=>(a.t+a.s)-(b.t+b.s));
+      // a carta mais forte fica por último; o pedágio vai junto dela
+      return jogar(p,ordem[0],ordem.length===1?plano.ps:[]);
+    }
+    if(G.monte.length && !(rev&&!burro&&G.divida.t+G.divida.s>8000)) return comprarBot();
+    // no aperto final, o bot fácil geralmente esquece as especiais
+    if(burro && !G.monte.length && Math.random()<.4) return eliminar(p);
+    if(rev&&!(burro&&Math.random()<.5)) return especial(p,rev);
+    if(neg && n.length) return especial(p,neg);
+    if(G.monte.length) return comprarBot();
+    if(podeTrocar(p)) return trocar();
+    const resto=jogaveis(p); // último recurso: limpa um lado
+    if(resto.length) return jogar(p,resto[0],G.maos[p].filter(c=>c.tipo==='ped'));
+    if(rev) return especial(p,rev);
+    return eliminar(p);
+  }
+  if(G.dupla[p]&&G.dupla[p].n>0){
+    return n.length?jogar(p,n[n.length-1],ped&&Math.random()<.5?[ped]:[]):passar(p,G.dupla[p]);
+  }
+  if(!n.length) return G.monte.length?comprarBot():podeTrocar(p)?trocar():eliminar(p);
+  if(dup && !G.dupla[p] && n.length>=2 && Math.random()<.8) return especial(p,dup);
+  const r=Math.random();
+  let i=r<.65?n.length-1 : r<.85?Math.max(0,n.length-2) : Math.floor(Math.random()*n.length);
+  if(!burro&&G.dupla[p] && i===n.length-1 && n.length>1) i--;
+  return jogar(p,n[i],ped&&Math.random()<(burro?.3:.85)?[ped]:[]);
+}
+
+// ---------- Toques do jogador ----------
+function tocarCarta(c,el){
+  if(!G||G.vez!==0||G.ocupado) return;
+  if(G.vendendo) return vender(0,c);
+  if(c.tipo==='ped'){
+    efeito('encaixe');
+    G.armadas=G.armadas.includes(c.id)?G.armadas.filter(i=>i!==c.id):[...G.armadas,c.id];
+    return desenharTela();
+  }
+  if(c.tipo==='normal'){
+    const peds=G.maos[0].filter(x=>G.armadas.includes(x.id)), extra=peds.reduce((a,x)=>a+x.bonus,0);
+    if(!podeJogar(0,c,extra)){
+      if(podeJogar(0,c,somaPed(0))) return falar('Use o pedágio junto com essa carta',1300);
+      return falar(vagas()<2?'Precisa de uma carta que cubra todo o resto':'Essa carta não cobre. Compre no monte!',1400);
+    }
+    return jogar(0,c,peds,el);
+  }
+  if(c.tipo==='troca') return escolherRival('Trocar de mãos com quem?',a=>especial(0,c,el,a),a=>G.maos[a].some(x=>!x.mochila));
+  if(c.tipo==='dup') return G.dupla[0]?falar('A dose dupla já está ativa'):especial(0,c,el);
+  if(!deve()) return falar('Só dá para usar quando houver valor para cobrir',1200);
+  especial(0,c,el);
+}
+$('monte').onclick=()=>{
+  if(!G||G.vez!==0||G.ocupado) return;
+  if(podeComprar(0)) return comprar(0);
+  if(!G.monte.length) return falar('O monte acabou!');
+  falar('Suas cartas já conseguem cobrir. Jogue!',1200);
+};
+$('vender').onclick=()=>{
+  if(!G||G.vez!==0||G.ocupado) return;
+  G.vendendo=!G.vendendo; G.armadas=[]; desenharTela();
+};
+$('encerrar').onclick=()=>{ if(G.vez===0&&!G.ocupado&&podeEncerrar(0)){ G.ocupado=true; passar(0,G.dupla[0]); } };
+
+// ---------- Carta sorte: arrastar até o montinho ----------
+function arrastavel(c,el){
+  el.onpointerdown=e=>{
+    if(!G||G.vez!==0||G.ocupado) return;
+    if(G.vendendo) return vender(0,c);
+    e.preventDefault();
+    const x0=e.clientX,y0=e.clientY; let sombra=null; const g=partida;
+    const mover=ev=>{
+      if(!sombra&&Math.hypot(ev.clientX-x0,ev.clientY-y0)>8){
+        sombra=elCarta(c); sombra.classList.add('voadora'); document.body.appendChild(sombra);
+      }
+      if(sombra){ sombra.style.left=ev.clientX-sombra.offsetWidth/2+'px'; sombra.style.top=ev.clientY-sombra.offsetHeight/2+'px'; }
+    };
+    const soltar=ev=>{
+      removeEventListener('pointermove',mover); removeEventListener('pointerup',soltar); removeEventListener('pointercancel',soltar);
+      const arrastou=!!sombra; if(sombra) sombra.remove();
+      if(g!==partida||G.vez!==0||G.ocupado||!G.maos[0].includes(c)) return;
+      const r=$('monte').getBoundingClientRect(), m=25;
+      if(ev.type==='pointerup'&&ev.clientX>r.left-m&&ev.clientX<r.right+m&&ev.clientY>r.top-m&&ev.clientY<r.bottom+m){
+        if(!G.monte.length) return falar('O monte acabou!');
+        usarSorte(0,c); falar('🍀 +20% de sorte na próxima compra');
+      } else if(!arrastou||ev.type==='pointerup') falar('Arraste a carta até o montinho',1000);
+    };
+    addEventListener('pointermove',mover); addEventListener('pointerup',soltar); addEventListener('pointercancel',soltar);
+  };
+}
+
+function usarSorte(p,c){
+  if(G.convidado){ efeito('sorte'); return pedir({a:'sorte',id:c.id}); }
+  emitir('sorte');
+  tirar(p,c); G.sorteProx[p].push(.2); desenharTela();
+}
+
+// ---------- Jackpot ----------
+$('jackpot').onclick=async()=>{
+  if(!G||G.rede||G.vez!==0||G.ocupado||G.jackpotUsado||!deve()) return;
+  const g=partida; G.jackpotUsado=true; G.ocupado=true; G.vendendo=false; G.armadas=[]; desenharTela();
+  await falar('🎰 Girando... 🍒 ⭐ 💎',1200); if(g!==partida) return;
+  if(Math.random()<(G.garantia?.35:.25)){
+    G.divida={t:0,s:0}; G.usadas=0; G.maos[0].push({...JACK(),id:'jp'+g});
+    desenharTela(); efeito('jackpot'); await falar('💎 JACKPOT! Dívida coberta e carta 9000 na mão!',1900);
+  } else {
+    G.divida={t:G.divida.t+200,s:G.divida.s+200};
+    desenharTela(); await falar('😬 Não foi dessa vez: +200 nos dois lados',1700);
+  }
+  if(g===partida) seguir();
+};
+
+// ---------- Mochila e escolha de alvo ----------
+const novoMid=()=>'m'+Date.now().toString(36)+Math.random().toString(36).slice(2,7);
+const mochilaLivre=()=>S.cartas.filter(c=>!G.maos.some(m=>m.some(x=>x.mochila===c.mid)));
+const nomeCarta=c=>c.jackpot?'💎 Carta Jackpot 9000/9000':c.tipo==='normal'?`Carta ${c.t} / ${c.s}`:c.tipo==='ped'?'Pedágio +'+c.bonus:ESPECIAIS[c.tipo].nome;
+function linha(titulo,desc,rotulo,ativo,acao){
+  const d=document.createElement('div'); d.className='item';
+  d.innerHTML=`<div><b>${titulo}</b>${desc}</div><button>${rotulo}</button>`;
+  const b=d.querySelector('button'); b.disabled=!ativo; b.onclick=acao; return d;
+}
+function escolherRival(texto,fazer,filtro){
+  const op=rivais(0).filter(filtro);
+  if(!op.length) return falar('Nenhum bot tem cartas');
+  if(G.n===2) return fazer(op[0]);
+  $('pergunta').textContent=texto; $('alvos').innerHTML='';
+  for(const a of op){
+    const b=document.createElement('button'); b.className='botao'; b.textContent=`BOT ${a} (${G.maos[a].length})`;
+    b.onclick=()=>{ $('escolha').classList.add('oculto'); if(G&&G.vez===0&&!G.ocupado) fazer(a); };
+    $('alvos').appendChild(b);
+  }
+  $('escolha').classList.remove('oculto');
+}
+function usarItem(k){
+  if(!G||G.vez!==0||G.ocupado||S.itens[k]<1) return;
+  $('mochila').classList.add('oculto');
+  const gastar=()=>{ S.itens[k]--; salvar(); };
+  if(k==='derrubador') return escolherRival('Derrubar cartas de quem?',a=>{
+    gastar(); const m=G.maos[a]; let n=0;
+    while(n<2&&m.length){ m.splice(Math.floor(Math.random()*m.length),1); n++; }
+    G.ocupado=true; const g=partida; desenharTela();
+    falar(`💥 ${nome(a)} perdeu ${n} carta${n>1?'s':''}!`,1400).then(()=>{ if(g===partida) seguir(); });
+  },a=>G.maos[a].length>0);
+  if(k==='sorte'){ gastar(); efeito('sorte'); G.sorteProx[0].push(.3); desenharTela(); return falar('🍀 +30% de sorte na próxima compra'); }
+  if(k==='garantia'){ gastar(); G.garantia=true; desenharTela(); return falar('🛡️ Jackpot agora tem 35%'); }
+  if(k==='ped'){ G.maos[0].push({tipo:'ped',bonus:200,id:novoMid(),mochila:'ped'}); desenharTela(); }
+}
+$('abrirMochila').onclick=()=>{
+  if(!G||G.rede||G.vez!==0||G.ocupado) return;
+  const m=$('meus'); m.innerHTML='';
+  for(const [k,it] of Object.entries(ITENS)){
+    const naMao=k==='ped'?G.maos[0].filter(c=>c.mochila==='ped').length:0, q=S.itens[k]-naMao;
+    if(q<1) continue;
+    const pode=!(k==='garantia'&&(G.garantia||G.jackpotUsado))&&!(k==='sorte'&&!G.monte.length);
+    m.appendChild(linha(`${it.nome} ×${q}`,it.desc,'USAR',pode,()=>usarItem(k)));
+  }
+  for(const c of mochilaLivre()) m.appendChild(linha(nomeCarta(c),'Vai para a sua mão.','PEGAR',true,()=>{
+    const {mid,...dados}=c; G.maos[0].push({...dados,id:mid,mochila:mid});
+    $('mochila').classList.add('oculto'); desenharTela();
+  }));
+  if(!m.children.length) m.innerHTML='<p>Sua mochila está vazia. Compre itens na lojinha.</p>';
+  $('mochila').classList.remove('oculto');
+};
+$('fecharMochila').onclick=()=>$('mochila').classList.add('oculto');
+$('cancelar').onclick=()=>$('escolha').classList.add('oculto');
+$('desistir').onclick=()=>{ if(G&&G.vez===0&&!G.ocupado) eliminar(0); };
+
+// ---------- Lojinha e roleta ----------
+let girando=false;
+function atualizarMenu(){
+  document.querySelectorAll('.saldo').forEach(e=>e.textContent=S.moedas);
+  $('progresso').textContent=S.missao+'/10';
+  $('bonusMenu').textContent=S.bonus?`🍀 35% de sorte nas próximas ${S.bonus} partidas`:'';
+}
+function desenharLoja(){
+  atualizarMenu(); const l=$('itens'); l.innerHTML='';
+  for(const [k,it] of Object.entries(ITENS))
+    l.appendChild(linha(it.nome,`${it.desc} Você tem: ${S.itens[k]}`,'🪙 '+it.preco,S.moedas>=it.preco,()=>{
+      if(S.moedas<it.preco) return; S.moedas-=it.preco; S.itens[k]++; salvar(); desenharLoja();
+    }));
+  $('girar').disabled=girando||S.moedas<100;
+}
+function premioRoleta(r=Math.random()){
+  const v=(a,b)=>a+Math.floor(Math.random()*((b-a)/25+1))*25;
+  if(r<.5) return {tipo:'normal',t:v(100,975),s:v(100,975),arte:Math.floor(Math.random()*10)};
+  if(r<.8) return {tipo:'normal',t:v(1025,3000),s:v(1025,3000),arte:Math.floor(Math.random()*10)};
+  if(r<.95){ const t=['rev','neg','dup','troca','sorte'][Math.floor(Math.random()*5)]; return {tipo:t}; }
+  return JACK();
+}
+$('girar').onclick=async()=>{
+  if(girando||S.moedas<100) return;
+  girando=true; S.moedas-=100;
+  const c={...premioRoleta(),mid:novoMid()}; S.cartas.push(c); salvar(); desenharLoja();
+  for(let i=0;i<14;i++){ $('giro').innerHTML=''; $('giro').appendChild(elCarta(premioRoleta())); await pausa(60+i*12); }
+  $('giro').innerHTML=''; $('giro').appendChild(elCarta(c)); $('giro').append('Ganhou! Está na mochila'); somDaCarta(c);
+  girando=false; desenharLoja();
+};
+$('abrirLoja').onclick=()=>{ $('giro').innerHTML=''; desenharLoja(); $('loja').classList.remove('oculto'); };
+$('fecharLoja').onclick=()=>{ $('loja').classList.add('oculto'); atualizarMenu(); };
+
+// ---------- Início e animação de distribuição ----------
+const NOMES={online:'ONLINE',facil:'FÁCIL',medio:'MÉDIO',dificil:'DIFÍCIL',quatro:'4 PESSOAS',missao:'MISSÃO'};
+let modoAtual='medio';
+const fecharTelas=()=>['menu','fim','regras','loja','mochila','escolha','online','config','ranking'].forEach(i=>$(i).classList.add('oculto'));
+async function novaPartida(modo=modoAtual){
+  const rede=modo==='online';
+  if(rede&&!(conexao&&conexao.open)) return irMenu();
+  modoAtual=modo; const g=++partida, n=modo==='quatro'?4:2, {maos,monte}=distribuir(n);
+  fecharTelas(); $('balao').classList.remove('ver'); document.querySelectorAll('.voadora').forEach(e=>e.remove());
+  // sorte da partida: bônus da missão (35%) e modo fácil (25%)
+  let fixa=modo==='facil'?.25:0;
+  if(S.bonus>0&&!rede){ fixa=1-(1-fixa)*(1-.35); S.bonus--; salvar(); }
+  // todas as cartas saem do montinho; sobram exatamente 25
+  G={modo,n,maos:maos.map(()=>[]),monte:[...monte,...maos.flat()],pilha:[],divida:{t:0,s:0},dupla:Array(n).fill(null),fora:Array(n).fill(false),
+     sorteProx:Array.from({length:n},()=>[]),sorteFixa:fixa,jackpotUsado:false,garantia:false,autor:null,armadas:[],usadas:0,vendendo:false,vendas:Array(n).fill(0),rede:!!rede,convidado:false,aguarda:false,vez:0,ocupado:true,acabou:false};
+  $('modoNome').textContent=NOMES[modo]+(modo==='missao'?' '+S.missao+'/10':'');
+  const aviso=()=>{ desenharTela(); $('alvo').innerHTML='<div class="v">Distribuindo cartas...</div>'; $('texto').textContent=''; };
+  if(rede) enviar({t:'inicio'});
+  aviso(); await pausa(400);
+  for(let i=0;i<4;i++) for(let p=0;p<n;p++){
+    if(g!==partida) return;
+    const c=maos[p][i]; G.monte.splice(G.monte.indexOf(c),1);
+    $('qtd').textContent=G.monte.length+' no monte';
+    await voar(c,$('monte'),$(p?'mao'+p:'maoJog'),true); if(g!==partida) return;
+    G.maos[p].push(c); aviso();
+  }
+  if(rede) G.vez=Math.random()<.5?0:1;
+  await anunciar(`${nome(G.vez)} começa!`,900); if(g===partida) seguir();
+}
+function irMenu(){ desconectar(); $('reacoes').classList.add('oculto'); partida++; G=null; fecharTelas(); $('balao').classList.remove('ver'); atualizarMenu(); $('menu').classList.remove('oculto'); document.querySelectorAll('.voadora').forEach(e=>e.remove()); }
+// ---------- Lobby global via servidor + partida P2P ----------
+const LOBBY_URL='https://cobre-essa-lobby.onrender.com'; // troque pelo endereço do servidor publicado
+let peer=null, conexao=null, pulso=null, ultimoSinal=0, tentativa=0, codigoSala='', souAnfitriao=false, jogadorConectado=false;
+let socketLobby=null, meuPeerId='', convitePendente=null, apelidoLobby='';
+const FONTES=['https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js','https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js'];
+const avisoRede=t=>$('estadoRede').textContent=t;
+function carregarPeer(i=0){
+  if(window.Peer) return Promise.resolve();
+  return new Promise((ok,erro)=>{ if(i>=FONTES.length) return erro(); const sc=document.createElement('script'); sc.src=FONTES[i]; sc.onload=ok; sc.onerror=()=>{sc.remove();carregarPeer(i+1).then(ok,erro);}; document.head.appendChild(sc); });
+}
+function enviar(m){try{if(conexao&&conexao.open)conexao.send(m);}catch(e){}}
+function mostrarReacao(emoji){const el=$('reacaoTela');el.textContent=String(emoji||'').slice(0,4);el.style.display='block';el.animate([{transform:'translate(-50%,-20%) scale(.5)',opacity:0},{transform:'translate(-50%,-50%) scale(1.25)',opacity:1},{transform:'translate(-50%,-85%) scale(1)',opacity:0}],{duration:1100}).onfinish=()=>el.style.display='none';}
+document.querySelectorAll('#reacoes button').forEach(b=>b.onclick=()=>{if(G&&G.rede){const emoji=b.dataset.emoji;mostrarReacao(emoji);enviar({t:'reacao',emoji});}});
+function renderJogadores(lista){
+  const el=$('listaLobby'); el.innerHTML='';
+  (lista||[]).filter(j=>j.id!==socketLobby?.id).forEach(j=>{
+    const b=document.createElement('button'); b.className='botao sec'; b.style.width='100%'; b.style.fontSize='17px';
+    b.textContent=(j.status==='ocupado'?'🎮 ':'🟢 ')+j.nome+(j.status==='ocupado'?' · Em partida':' · Desafiar');
+    b.disabled=j.status!=='livre'; b.onclick=()=>{ if(!meuPeerId)return avisoRede('Conecte-se primeiro.'); socketLobby.emit('challenge',{to:j.id}); avisoRede('Desafio enviado para '+j.nome+'...'); };
+    el.appendChild(b);
+  });
+  if(!el.children.length) el.textContent='Ainda não há outros jogadores disponíveis.';
+}
+function desconectar(){
+  tentativa++; clearInterval(pulso); const c=conexao,p=peer; conexao=null;peer=null;
+  if(c&&c.open){try{c.send({t:'saiu'});}catch(e){}}
+  setTimeout(()=>{try{if(p)p.destroy();}catch(e){}},200);
+  if(socketLobby){socketLobby.disconnect();socketLobby=null;}
+  meuPeerId=''; convitePendente=null; $('listaLobby').innerHTML=''; $('conviteLobby').classList.add('oculto');
+  codigoSala='';souAnfitriao=false;jogadorConectado=false;$('iniciarOnline').classList.add('oculto');$('iniciarOnline').disabled=true;
+}
+function caiu(texto){irMenu();abrirOnline();avisoRede(texto);}
+function ligar(c,criador){
+  conexao=c;ultimoSinal=Date.now();
+  c.on('data',m=>{if(c!==conexao||!m||typeof m!=='object')return;ultimoSinal=Date.now();criador?doConvidado(m):doCriador(m);});
+  c.on('close',()=>{if(c===conexao)caiu('A conexão da partida foi encerrada.');});
+  c.on('error',()=>{if(c===conexao)caiu('A conexão da partida falhou.');});
+  clearInterval(pulso);pulso=setInterval(()=>{enviar({t:'oi'});if(Date.now()-ultimoSinal>45000)caiu('O outro jogador parou de responder.');},4000);
+}
+async function conectarLobby(){
+  const nome=$('nomeLobby').value.trim().slice(0,14); if(!nome)return avisoRede('Digite um apelido.');
+  if(LOBBY_URL.includes('SEU-SERVIDOR'))return avisoRede('O servidor ainda precisa ser publicado e configurado no HTML.');
+  desconectar(); const t=tentativa; apelidoLobby=nome; avisoRede('Conectando ao lobby...');
+  try{await carregarPeer();}catch(e){return avisoRede('Não foi possível carregar a conexão de jogo.');}
+  const p=peer=new Peer();
+  p.on('open',id=>{if(p!==peer)return;meuPeerId=id;
+    const so=socketLobby=io(LOBBY_URL,{transports:['websocket','polling']});
+    so.on('connect',()=>so.emit('register',{nome,peerId:id}));
+    so.on('registered',r=>{ $('lobbyStatus').textContent='🟢 Você está no lobby como '+nome; avisoRede('Escolha alguém da lista para desafiar.'); });
+    so.on('players',renderJogadores);
+    so.on('challenge',d=>{convitePendente=d;$('textoConvite').textContent=(d.nome||'Um jogador')+' quer jogar com você!';$('conviteLobby').classList.remove('oculto');});
+    so.on('challenge_result',d=>avisoRede(d.message||'Resposta ao desafio recebida.'));
+    so.on('match',d=>{
+      convitePendente=null; $('conviteLobby').classList.add('oculto'); souAnfitriao=d.role==='host'; jogadorConectado=false;
+      $('lobbyStatus').textContent='🤝 Desafio aceito! Conectando os jogadores...';
+      if(d.role==='host'){
+        const c=conexao=p.connect(d.peerId,{reliable:true,serialization:'json'});
+        c.on('open',()=>{if(p!==peer)return;ligar(c,true);jogadorConectado=true;$('lobbyStatus').textContent='🟢 Oponente conectado. Você pode iniciar a partida.';$('iniciarOnline').classList.remove('oculto');$('iniciarOnline').disabled=false;enviar({t:'entrou'});});
+      }
+    });
+    so.on('disconnect',()=>{if(!G)avisoRede('Desconectado do lobby.');});
+  });
+  p.on('connection',c=>{if(p!==peer)return;if(conexao){c.on('open',()=>c.send({t:'cheia'}));return;}conexao=c;c.on('open',()=>{ligar(c,false);enviar({t:'entrou'});$('lobbyStatus').textContent='🟢 Partida conectada!';});});
+  p.on('error',e=>avisoRede('Erro na conexão de jogo: '+(e.type||'tente novamente')));
+}
+$('aceitarConvite').onclick=()=>{if(!convitePendente||!socketLobby)return;socketLobby.emit('challenge_response',{from:convitePendente.from,accept:true});$('conviteLobby').classList.add('oculto');avisoRede('Desafio aceito. Preparando conexão...');};
+$('recusarConvite').onclick=()=>{if(!convitePendente||!socketLobby)return;socketLobby.emit('challenge_response',{from:convitePendente.from,accept:false});convitePendente=null;$('conviteLobby').classList.add('oculto');};
+// criador: envia só o que o convidado pode ver
+function enviarEstado(){
+  const oculta=(m)=>m.map(()=>0);
+  enviar({t:'estado',e:{
+    minha:G.maos[1], rival:G.maos[0].length, monte:G.monte.length, pilha:G.pilha.slice(-6), total:G.pilha.length,
+    divida:G.divida, dupla:[G.dupla[1],G.dupla[0]], vendas:[G.vendas[1],G.vendas[0]], usadas:G.usadas,
+    vez:1-G.vez, livre:G.vez===1&&G.aguarda&&!G.acabou, sorte:G.sorteProx[1]
+  }});
+}
+// criador: confere e executa o pedido do convidado
+function doConvidado(m){
+  if(m.t==='reacao') return mostrarReacao(m.emoji);
+  if(m.t==='saiu') return caiu('O outro jogador saiu da sala.');
+  if(m.t==='entrou'){
+    jogadorConectado=true;
+    $('lobbyStatus').textContent='🟢 Oponente conectado! A sala está pronta.';
+    $('iniciarOnline').disabled=false;
+    enviar({t:'lobby',status:'O anfitrião está preparando a partida.'});
+    return;
+  }
+  if(m.t!=='acao'||!G||!G.rede) return;
+  if(G.vez!==1||!G.aguarda||G.acabou) return enviarEstado();
+  const c=G.maos[1].find(x=>x.id===m.id);
+  if(m.a==='jogar'&&c&&c.tipo==='normal'){
+    const peds=G.maos[1].filter(x=>x.tipo==='ped'&&Array.isArray(m.peds)&&m.peds.includes(x.id));
+    if(podeJogar(1,c,peds.reduce((a,x)=>a+x.bonus,0))) return jogar(1,c,peds);
+  }
+  if(m.a==='especial'&&c){
+    if(c.tipo==='troca'&&podeTrocar(1)) return especial(1,c,null,0);
+    if(c.tipo==='dup'&&!G.dupla[1]) return especial(1,c);
+    if((c.tipo==='rev'||c.tipo==='neg')&&deve()) return especial(1,c);
+  }
+  if(m.a==='comprar'&&podeComprar(1)) return comprar(1);
+  if(m.a==='vender'&&c&&G.vendas[1]<LIMITE_VENDAS&&!travada(1,c)) return vender(1,c);
+  if(m.a==='sorte'&&c&&c.tipo==='sorte'&&G.monte.length) return usarSorte(1,c);
+  if(m.a==='encerrar'&&podeEncerrar(1)) return passar(1,G.dupla[1]);
+  enviarEstado();
+}
+// convidado: trava a tela até o criador responder
+function pedir(d){ G.ocupado=true; G.vendendo=false; G.armadas=[]; enviar({t:'acao',...d}); desenharTela(); }
+const num=v=>Math.max(0,Number(v)||0);
+function limpar(c){
+  const tipo=['normal','rev','neg','dup','ped','troca','sorte'].includes(c.tipo)?c.tipo:'normal';
+  return {id:num(c.id),tipo,t:num(c.t),s:num(c.s),arte:Math.floor(num(c.arte)),raro:!!c.raro,bonus:num(c.bonus),extra:num(c.extra)};
+}
+function doCriador(m){
+  if(m.t==='saiu') return caiu('O outro jogador saiu da sala.');
+  if(m.t==='cheia') return caiu('Essa sala já está cheia.');
+  if(m.t==='lobby'){ $('lobbyStatus').textContent='🟢 '+String(m.status||'Aguardando início.'); return; }
+  if(m.t==='inicio'){
+    partida++; fecharTelas(); $('modoNome').textContent='ONLINE'; $('reacoes').classList.remove('oculto');
+    G={modo:'online',n:2,rede:true,convidado:true,maos:[[],[]],monte:[],pilha:[],total:0,divida:{t:0,s:0},dupla:[null,null],fora:[false,false],
+       sorteProx:[[],[]],sorteFixa:0,armadas:[],usadas:0,vendas:[0,0],vendendo:false,vez:1,ocupado:true,acabou:false};
+    return desenharTela();
+  }
+  if(!G||!G.convidado) return;
+  if(m.t==='reacao') return mostrarReacao(m.emoji);
+  if(m.t==='som') return efeito(String(m.nome));
+  if(m.t==='fala') return falar(String(m.msg),num(m.ms)||1000);
+  if(m.t==='estado'){
+    const antes=new Set(G.maos[0].map(c=>c.id)), monteAntes=G.monte.length, ativo=G.total+monteAntes+antes.size>0;
+    const e=m.e, nova=num(e.total)>G.total, eraMinha=G.vez===0&&!G.ocupado;
+    Object.assign(G,{maos:[e.minha.map(limpar),Array(num(e.rival)).fill({tipo:'oculta'})],monte:Array(num(e.monte)),
+      pilha:e.pilha.map(limpar),total:num(e.total),divida:{t:num(e.divida.t),s:num(e.divida.s)},
+      dupla:e.dupla.map(d=>d&&{n:num(d.n),t:num(d.t),s:num(d.s)}),vendas:e.vendas.map(num),usadas:num(e.usadas),
+      vez:num(e.vez),ocupado:!e.livre,sorteProx:[e.sorte.map(num),[]]});
+    if(!(eraMinha&&e.livre)){ G.vendendo=false; G.armadas=[]; }
+    desenharTela();
+    if(nova){ efeito('carta'); if(G.pilha.at(-1)?.extra) efeito('encaixe'); }
+    if(ativo&&G.monte.length<monteAntes){ efeito('compra'); G.maos[0].filter(c=>!antes.has(c.id)).forEach(somDaCarta); }
+    const topo=$('pilha').lastElementChild;
+    if(nova&&topo) topo.animate([{transform:'scale(1.6)',opacity:.2},{transform:'none',opacity:1}],{duration:300});
+    return;
+  }
+  if(m.t==='fim'){
+    if(socketLobby) socketLobby.emit('match_finished');
+    G.acabou=true; G.ocupado=true; desenharTela();
+    if(m.venceu){ S.moedas+=100; salvar(); registrarVitoria(); }
+    $('resultado').textContent=m.venceu?'🏆 VOCÊ VENCEU!':'😵 VOCÊ PERDEU';
+    $('motivo').style.whiteSpace='pre-line';
+    $('motivo').textContent=String(m.motivo)+(m.venceu?'\n🪙 +100 moedas':'')+'\nQuem criou a sala pode iniciar outra partida.';
+    $('denovo').classList.add('oculto'); $('fim').classList.remove('oculto');
+  }
+}
+function abrirOnline(){
+  avisoRede('');
+  if(!conexao){
+    $('lobbyStatus').textContent='Informe seu apelido e entre no lobby global.';
+    $('codigo').textContent='';
+    $('iniciarOnline').classList.add('oculto');
+  }
+  $('online').classList.remove('oculto');
+}
+$('abrirOnline').onclick=abrirOnline;
+$('conectarLobby').onclick=conectarLobby;
+$('sairOnline').onclick=()=>{ desconectar(); $('online').classList.add('oculto'); atualizarMenu(); };
+$('iniciarOnline').onclick=()=>{ if(!souAnfitriao||!conexao||!conexao.open||!jogadorConectado)return; avisoRede('Iniciando partida...'); novaPartida('online'); };
+
+// ---------- Som (tudo gerado pelo próprio jogo) ----------
+if(!S.som) S.som={musica:true,efeitos:true};
+let ac=null, saidaMusica, saidaEfeitos, chiado, proxCompasso=0, compasso=0;
+function ligarSom(){
+  const C=window.AudioContext||window.webkitAudioContext; if(!C) return;
+  if(!ac){
+    ac=new C(); saidaMusica=ac.createGain(); saidaEfeitos=ac.createGain();
+    saidaMusica.connect(ac.destination); saidaEfeitos.connect(ac.destination); ajustarVolume();
+    chiado=ac.createBuffer(1,ac.sampleRate*2,ac.sampleRate);
+    const d=chiado.getChannelData(0); for(let i=0;i<d.length;i++) d[i]=Math.random()*2-1;
+  }
+  if(ac.state==='suspended'&&!document.hidden) ac.resume();
+}
+function ajustarVolume(){ if(!ac) return; saidaMusica.gain.value=S.som.musica?.5:0; saidaEfeitos.gain.value=S.som.efeitos?.7:0; }
+const hz=n=>440*Math.pow(2,(n-69)/12);
+function tom(freq,quando,dur,{tipo='sine',vol=.2,fim,ataque=.008,saida=saidaEfeitos}={}){
+  const o=ac.createOscillator(), g=ac.createGain(), t=ac.currentTime+quando;
+  o.type=tipo; o.frequency.setValueAtTime(freq,t); if(fim) o.frequency.exponentialRampToValueAtTime(fim,t+dur);
+  g.gain.setValueAtTime(.0001,t); g.gain.exponentialRampToValueAtTime(vol,t+ataque); g.gain.exponentialRampToValueAtTime(.0001,t+dur);
+  o.connect(g); g.connect(saida); o.start(t); o.stop(t+dur+.05);
+}
+function sopro(quando,dur,{filtro='bandpass',de=2000,ate,vol=.3,q=1}={}){
+  const f=ac.createBufferSource(), h=ac.createBiquadFilter(), g=ac.createGain(), t=ac.currentTime+quando;
+  f.buffer=chiado; h.type=filtro; h.Q.value=q; h.frequency.setValueAtTime(de,t); if(ate) h.frequency.exponentialRampToValueAtTime(ate,t+dur);
+  g.gain.setValueAtTime(.0001,t); g.gain.exponentialRampToValueAtTime(vol,t+.012); g.gain.exponentialRampToValueAtTime(.0001,t+dur);
+  f.connect(h); h.connect(g); g.connect(saidaEfeitos); f.start(t); f.stop(t+dur+.05);
+}
+const SONS={
+  botao:()=>tom(620,0,.07,{tipo:'triangle',vol:.18,fim:900}),
+  carta:()=>{ sopro(0,.14,{de:3500,ate:1200,vol:.45}); sopro(.12,.07,{filtro:'lowpass',de:900,vol:.5}); },
+  compra:()=>{ sopro(0,.18,{de:1400,ate:5000,vol:.35,q:2}); sopro(.15,.04,{filtro:'highpass',de:4000,vol:.2}); },
+  encaixe:()=>{ tom(300,0,.06,{tipo:'square',vol:.1}); tom(780,.07,.1,{tipo:'square',vol:.1}); sopro(.07,.04,{de:3000,vol:.25}); },
+  sorte:()=>{ sopro(0,.7,{filtro:'lowpass',de:2500,ate:120,vol:.55}); tom(130,0,.5,{vol:.4,fim:40}); [84,88,91,96].forEach((n,i)=>tom(hz(n),.18+i*.07,.3,{vol:.08})); },
+  jackpot:()=>{ tom(120,0,.55,{tipo:'sawtooth',vol:.12,fim:900,ataque:.4}); sopro(0,.55,{de:300,ate:7000,vol:.2});
+    tom(220,.6,1.7,{vol:.8,fim:30}); tom(110,.6,1.5,{tipo:'triangle',vol:.4,fim:28}); sopro(.6,.5,{filtro:'lowpass',de:1500,ate:100,vol:.5}); },
+  rara:()=>{ [72,76,79,83,84,88,91].forEach((n,i)=>tom(hz(n),i*.075,.55,{tipo:'triangle',vol:.16})); sopro(.45,.7,{filtro:'highpass',de:6000,vol:.14}); }
+};
+function efeito(nome){ if(ac&&ac.state==='running'&&S.som.efeitos&&Object.hasOwn(SONS,nome)) SONS[nome](); }
+// toca aqui e, no online, também no aparelho do convidado
+function emitir(nome){ efeito(nome); if(G&&G.rede&&!G.convidado) enviar({t:'som',nome}); }
+const somDaCarta=c=>{ if(c.jackpot) efeito('jackpot'); else if(c.raro||(c.mid&&c.t>1000)) efeito('rara'); };
+// música calma e lenta, só durante a partida
+const ACORDES=[[48,55,64,71],[45,52,60,67],[41,48,57,64],[43,50,59,62]], ESCALA=[72,74,76,79,81,84];
+function tocarMusica(){
+  if(!ac||ac.state!=='running'||!S.som.musica||!G||G.acabou){ proxCompasso=0; return; }
+  if(proxCompasso<ac.currentTime) proxCompasso=ac.currentTime+.1;
+  if(proxCompasso>ac.currentTime+.6) return;
+  const t=proxCompasso-ac.currentTime, a=ACORDES[compasso%4];
+  a.forEach(n=>tom(hz(n),t,6.4,{vol:.055,ataque:1.8,saida:saidaMusica}));
+  tom(hz(a[0]-12),t,5.5,{tipo:'triangle',vol:.09,ataque:.6,saida:saidaMusica});
+  for(let i=0;i<5;i++) if(Math.random()<.6) tom(hz(ESCALA[Math.floor(Math.random()*ESCALA.length)]),t+.6+i*1.05,2.2,{vol:.05,ataque:.05,saida:saidaMusica});
+  proxCompasso+=6; compasso++;
+}
+setInterval(tocarMusica,250);
+for(const ev of ['pointerdown','keydown','click']) addEventListener(ev,ligarSom,true);
+addEventListener('click',e=>{ const b=e.target.closest&&e.target.closest('button'); if(b&&!b.disabled) efeito('botao'); },true);
+document.addEventListener('visibilitychange',()=>{ if(ac) document.hidden?ac.suspend():ac.resume(); });
+
+// ---------- Configurações ----------
+function desenharConfig(){
+  for(const [id,k,titulo] of [['cfgMusica','musica','🎵 Música'],['cfgEfeitos','efeitos','🔊 Efeitos sonoros']]){
+    $(id).textContent=`${titulo}: ${S.som[k]?'LIGADO':'DESLIGADO'}`; $(id).style.background=S.som[k]?'#16a34a':'#b91c1c';
+  }
+}
+for(const [id,k] of [['cfgMusica','musica'],['cfgEfeitos','efeitos']]) $(id).onclick=()=>{ S.som[k]=!S.som[k]; salvar(); ajustarVolume(); desenharConfig(); };
+$('abrirConfig').onclick=$('engrenagem').onclick=()=>{ desenharConfig(); $('config').classList.remove('oculto'); };
+$('fecharConfig').onclick=()=>$('config').classList.add('oculto');
+
+// ---------- Ranking de vitórias ----------
+// Cole aqui o endereço do banco de dados para o ranking reunir todos os jogadores
+const RANKING_URL=LOBBY_URL;
+S.vitorias=Number(S.vitorias)||0;
+if(!S.uid){ S.uid='j'+Date.now().toString(36)+Math.random().toString(36).slice(2,10); salvar(); }
+const base=()=>RANKING_URL.replace(/\/+$/,'')+'/ranking';
+async function publicar(){
+  if(!RANKING_URL||!S.apelido||!S.vitorias) return;
+  const r=await fetch(`${base()}/${S.uid}.json`,{method:'PUT',body:JSON.stringify({nome:S.apelido,vitorias:S.vitorias})});
+  if(!r.ok) throw new Error(r.status);
+}
+function registrarVitoria(){ S.vitorias++; salvar(); publicar().catch(()=>{}); }
+function desenharLista(jogadores){
+  const l=$('lista'); l.innerHTML='';
+  jogadores.slice(0,100).forEach((j,i)=>{
+    const li=document.createElement('li'); if(j.id===S.uid) li.className='eu';
+    for(const t of [['🥇','🥈','🥉'][i]||(i+1)+'º',j.nome,j.vitorias+(j.vitorias===1?' vitória':' vitórias')]) li.appendChild(document.createElement('span')).textContent=t;
+    li.children[0].style.flex='none'; li.children[2].style.flex='none';
+    l.appendChild(li);
+  });
+}
+async function mostrarRanking(){
+  $('apelido').value=S.apelido||'';
+  $('minhas').textContent=`Suas vitórias: ${S.vitorias}`;
+  const eu={id:S.uid,nome:S.apelido||'Você',vitorias:S.vitorias};
+  if(!RANKING_URL){
+    desenharLista([eu]);
+    $('estadoRanking').textContent='O ranking online ainda não está disponível. Atualize o servidor para ativá-lo.'; return;
+  }
+  $('estadoRanking').textContent='Carregando...';
+  try{
+    await publicar();
+    const r=await fetch(base(),{cache:'no-store'}); if(!r.ok) throw new Error(r.status);
+    const dados=await r.json()||{};
+    desenharLista(Object.entries(dados).map(([id,j])=>({id,nome:String(j.nome).slice(0,14),vitorias:Number(j.vitorias)||0})).sort((a,b)=>b.vitorias-a.vitorias));
+    $('estadoRanking').textContent=!S.apelido?'Salve um apelido para entrar no ranking.':!S.vitorias?'Vença uma partida para entrar no ranking.':'';
+  }catch(e){ desenharLista([eu]); $('estadoRanking').textContent='Não foi possível carregar. Verifique a internet.'; }
+}
+$('abrirRanking').onclick=()=>{ $('ranking').classList.remove('oculto'); mostrarRanking(); };
+$('fecharRanking').onclick=()=>$('ranking').classList.add('oculto');
+$('salvarNome').onclick=()=>{ S.apelido=$('apelido').value.trim().slice(0,14); salvar(); mostrarRanking(); };
+
+$('verso').appendChild(elCarta(null,true));
+[{tipo:'normal',t:900,s:450,arte:1},{tipo:'normal',t:5000,s:3500,arte:3,raro:true},{tipo:'rev'}].forEach((c,i)=>{
+  const e=elCarta(c); e.style.transform=`rotate(${(i-1)*13}deg) translateY(${i===1?-8:8}px)`; e.style.margin='0 -8px'; $('vitrine').appendChild(e);
+});
+document.querySelectorAll('[data-modo]').forEach(b=>b.onclick=()=>novaPartida(b.dataset.modo));
+$('denovo').onclick=()=>novaPartida();
+atualizarMenu();
+$('voltar').onclick=$('sair').onclick=irMenu;
+$('comoJogar').onclick=()=>$('regras').classList.remove('oculto');
+$('fechar').onclick=()=>$('regras').classList.add('oculto');
+addEventListener('resize',()=>desenharTela());
+</script>
+</body>
+</html>
