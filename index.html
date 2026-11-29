@@ -108,6 +108,7 @@ h1{font-size:46px;text-align:center;text-shadow:0 5px 0 #0005;line-height:1.05}
 #lista li.eu{background:#ca8a04}
 #estadoRanking,#minhas{text-align:center;font-size:14px}
 #reacoes{display:flex;justify-content:center;gap:7px;padding:3px;flex-wrap:wrap}#reacoes button{border:0;border-radius:18px;background:#ffffff25;font-size:23px;padding:5px 9px}#reacaoTela{position:absolute;left:50%;top:38%;transform:translate(-50%,-50%);font-size:64px;z-index:50;pointer-events:none;text-shadow:0 4px 12px #000;display:none}
+#soltar{border:0;border-radius:20px;background:#facc15;color:#241000;font-weight:900;padding:8px 12px;white-space:nowrap}
 </style>
 </head>
 <body>
@@ -117,7 +118,7 @@ h1{font-size:46px;text-align:center;text-shadow:0 5px 0 #0005;line-height:1.05}
     <div id="oponentes"></div>
     <div id="alvo"></div>
     <div id="mesa"><div id="pilha"></div><div id="monte"><div id="verso"></div><div id="qtd">25</div></div><div id="sorteInfo"></div></div>
-    <div id="aviso"><span id="texto"></span><button id="encerrar" class="oculto">ENCERRAR JOGADA</button><button id="desistir" class="oculto">DESISTIR</button></div>
+    <div id="aviso"><span id="texto"></span><button id="encerrar" class="oculto">ENCERRAR JOGADA</button><button id="soltar" class="oculto">✖ SOLTAR PEDÁGIO</button><button id="desistir" class="oculto">DESISTIR</button></div>
     <div class="nome"><span class="tag">🙂 VOCÊ</span><span class="tag perm oculto" id="permJog">DOSE DUPLA</span><span class="botoes"><button id="jackpot">🎰 JACKPOT</button><button id="abrirMochila">🎒 MOCHILA</button><button id="vender">💸 VENDER +200</button></span></div>
     <div class="mao" id="maoJog"></div>
     <div id="reacoes" class="oculto"><button data-emoji="😂">😂</button><button data-emoji="😱">😱</button><button data-emoji="😎">😎</button><button data-emoji="👏">👏</button><button data-emoji="🔥">🔥</button><button data-emoji="🤡">🤡</button><button data-emoji="😭">😭</button><button data-emoji="🤝">🤝</button></div><div id="reacaoTela"></div>
@@ -154,15 +155,9 @@ h1{font-size:46px;text-align:center;text-shadow:0 5px 0 #0005;line-height:1.05}
   <div id="escolha" class="tela oculto"><h2 id="pergunta"></h2><div id="alvos" style="display:contents"></div><button class="botao sec" id="cancelar">CANCELAR</button></div>
   <div id="online" class="tela oculto">
     <h2>🌐 Lobby online</h2>
-    <p style="font-size:14px;text-align:center">Crie sua conta ou entre com seu usuário para jogar e registrar suas vitórias.</p>
-    <div id="contaAuth" style="width:100%;background:#111827;padding:12px;border-radius:14px;display:flex;flex-direction:column;gap:8px">
-      <input id="usuarioConta" maxlength="14" autocomplete="username" placeholder="Usuário (3 a 14 caracteres)" aria-label="Usuário">
-      <input id="senhaConta" type="password" minlength="8" autocomplete="current-password" placeholder="Senha (mínimo 8 caracteres)" aria-label="Senha">
-      <div style="display:flex;gap:8px"><button class="botao" id="criarConta" style="font-size:15px">CRIAR CONTA</button><button class="botao sec" id="entrarConta" style="font-size:15px">ENTRAR</button></div>
-      <div id="authStatus" style="font-size:13px;text-align:center">Ainda não conectado.</div>
-      <button class="botao sec oculto" id="sairConta" style="font-size:14px">SAIR DA CONTA</button>
-    </div>
-    <button class="botao" id="conectarLobby" disabled>ENTRAR NO LOBBY</button>
+    <p style="font-size:14px;text-align:center">Entre no lobby global e desafie alguém que esteja disponível.</p>
+    <input id="nomeLobby" maxlength="14" placeholder="Seu apelido" aria-label="Seu apelido">
+    <button class="botao" id="conectarLobby">ENTRAR NO LOBBY</button>
     <div id="lobbyStatus">Informe seu apelido para aparecer na lista.</div>
     <div id="listaLobby" style="width:100%;display:flex;flex-direction:column;gap:8px"></div>
     <div id="conviteLobby" class="oculto" style="background:#111827;padding:12px;border-radius:14px;width:100%;text-align:center">
@@ -174,8 +169,9 @@ h1{font-size:46px;text-align:center;text-shadow:0 5px 0 #0005;line-height:1.05}
     <button class="botao sec" id="sairOnline" style="background:#64748b">SAIR DO LOBBY</button>
   </div>
   <div id="ranking" class="tela oculto">
-    <h2>🏆 Ranking global</h2>
-    <p id="minhas">Entre na sua conta para ver suas estatísticas.</p><ol id="lista"></ol><p id="estadoRanking"></p>
+    <h2>🏆 Ranking de vitórias</h2>
+    <div class="linhaNome"><input id="apelido" maxlength="14" placeholder="seu apelido" aria-label="Apelido"><button id="salvarNome">SALVAR</button></div>
+    <p id="minhas"></p><ol id="lista"></ol><p id="estadoRanking"></p>
     <button class="botao sec" id="fecharRanking">VOLTAR</button>
   </div>
   <div id="config" class="tela oculto">
@@ -286,6 +282,7 @@ const ITENS={
  garantia:{nome:'🛡️ Garantia',preco:100,desc:'+10% de chance no jackpot (de 25% para 35%) na partida.'},
  ped:{nome:'💰 Pedágio +200',preco:50,desc:'Soma 200 nos dois lados de uma carta.'}
 };
+const premioGuardado=()=>S.cartas.some(c=>c.jackpot&&!c.roleta);
 const JACK=()=>({tipo:'normal',t:9000,s:9000,jackpot:true,arte:0});
 
 // ---------- Baralho: 4 cartas por jogador e 25 no monte ----------
@@ -389,6 +386,8 @@ function desenharTela(){
   if(!G) return;
   if(G.rede&&!G.convidado) enviarEstado();
   const mj=$('maoJog'), minha=G.vez===0&&!G.ocupado;
+  G.armadas=minha?G.armadas.filter(id=>G.maos[0].some(c=>c.id===id&&c.tipo==='ped')):[];
+  $('soltar').classList.toggle('oculto',!G.armadas.length);
   const rolagem=mj.scrollLeft; mj.innerHTML='';
   for(const c of G.maos[0]){
     const el=elCarta(c); el.dataset.id=c.id;
@@ -566,9 +565,30 @@ async function comprar(p){
   seguir();
   if(p===0) requestAnimationFrame(()=>$('maoJog').scrollTo({left:9999,behavior:'smooth'}));
 }
+// Devendo e sem outra cobertura, a carta jackpot na mão é jogada obrigatoriamente
+function jackpotForcado(){
+  if(!G||G.rede||G.acabou||G.vez!==0||!deve()) return null;
+  const mao=G.maos[0], jp=mao.find(c=>c.jackpot&&podeJogar(0,c,0)); if(!jp) return null;
+  G.maos[0]=mao.filter(c=>!c.jackpot);
+  const jaCobre=cobreComMao(0,true); G.maos[0]=mao;
+  return jaCobre?null:jp;
+}
+async function usarJackpot(c){
+  const g=partida; G.ocupado=true; G.vendendo=false; G.armadas=[]; desenharTela();
+  await falar('💎 Você pegou uma cobertura: o jackpot é obrigatório!',1600);
+  if(g===partida&&G.maos[0].includes(c)) jogar(0,c,[]);
+}
+// Sem monte, um bot sem cartas está fora. Se todos estiverem e você puder responder, vitória na hora
+function botsSemSaida(){
+  if(G.rede||G.monte.length) return false;
+  const vazios=rivais(0).every(b=>!G.maos[b].length);
+  return vazios&&G.vez===0&&(!deve()||cobreComMao(0,false));
+}
 function seguir(){
   const p=G.vez;
+  if(botsSemSaida()) return terminar(true,'O monte acabou e '+(G.n===4?'os bots ficaram':'o bot ficou')+' sem cartas.');
   if(!temSaida(p) && !(p===0&&reserva())) return eliminar(p);
+  const forcado=jackpotForcado(); if(forcado) return usarJackpot(forcado);
   G.ocupado=p!==0; G.aguarda=G.rede&&p===1; desenharTela();
   if(p!==0&&!G.rede) vezDoBot();
 }
@@ -600,12 +620,12 @@ async function terminar(venceu,motivo){
     salvar();
   }
   if(G.rede){
-    if(socketLobby) socketLobby.emit('report_result',{won:venceu===true});
     enviar({t:'fim',venceu:!venceu,motivo:traduzir(motivo,1)});
     motivo=traduzir(motivo,0);
   }
   await pausa(700); if(g!==partida) return;
-  $('denovo').classList.remove('oculto');
+  $('mochila').classList.add('oculto'); $('escolha').classList.add('oculto');
+  $('denovo').classList.toggle('oculto',G.modo==='missao'&&premioGuardado());
   $('resultado').textContent=venceu?'🏆 VOCÊ VENCEU!':'😵 VOCÊ PERDEU';
   $('motivo').textContent=motivo+premio; $('motivo').style.whiteSpace='pre-line';
   $('fim').classList.remove('oculto');
@@ -685,13 +705,18 @@ function tocarCarta(c,el){
   if(!G||G.vez!==0||G.ocupado) return;
   if(G.vendendo) return vender(0,c);
   if(c.tipo==='ped'){
-    efeito('encaixe');
-    G.armadas=G.armadas.includes(c.id)?G.armadas.filter(i=>i!==c.id):[...G.armadas,c.id];
+    if(G.armadas.includes(c.id)) G.armadas=G.armadas.filter(i=>i!==c.id);
+    else {
+      const extra=c.bonus+G.maos[0].filter(x=>G.armadas.includes(x.id)).reduce((a,x)=>a+x.bonus,0);
+      if(!normais(0).some(n=>podeJogar(0,n,extra)||podeJogar(0,n,somaPed(0)))) return falar('Nenhuma carta pode receber o pedágio agora. Compre ou use uma especial',1500);
+      G.armadas.push(c.id); efeito('encaixe');
+    }
     return desenharTela();
   }
   if(c.tipo==='normal'){
     const peds=G.maos[0].filter(x=>G.armadas.includes(x.id)), extra=peds.reduce((a,x)=>a+x.bonus,0);
     if(!podeJogar(0,c,extra)){
+      if(peds.length){ G.armadas=[]; desenharTela(); }
       if(podeJogar(0,c,somaPed(0))) return falar('Use o pedágio junto com essa carta',1300);
       return falar(vagas()<2?'Precisa de uma carta que cubra todo o resto':'Essa carta não cobre. Compre no monte!',1400);
     }
@@ -712,6 +737,7 @@ $('vender').onclick=()=>{
   if(!G||G.vez!==0||G.ocupado) return;
   G.vendendo=!G.vendendo; G.armadas=[]; desenharTela();
 };
+$('soltar').onclick=()=>{ if(G){ G.armadas=[]; desenharTela(); } };
 $('encerrar').onclick=()=>{ if(G.vez===0&&!G.ocupado&&podeEncerrar(0)){ G.ocupado=true; passar(0,G.dupla[0]); } };
 
 // ---------- Carta sorte: arrastar até o montinho ----------
@@ -808,7 +834,8 @@ $('abrirMochila').onclick=()=>{
   }
   for(const c of mochilaLivre()) m.appendChild(linha(nomeCarta(c),'Vai para a sua mão.','PEGAR',true,()=>{
     const {mid,...dados}=c; G.maos[0].push({...dados,id:mid,mochila:mid});
-    $('mochila').classList.add('oculto'); desenharTela();
+    $('mochila').classList.add('oculto');
+    if(jackpotForcado()) seguir(); else desenharTela();
   }));
   if(!m.children.length) m.innerHTML='<p>Sua mochila está vazia. Compre itens na lojinha.</p>';
   $('mochila').classList.remove('oculto');
@@ -821,7 +848,9 @@ $('desistir').onclick=()=>{ if(G&&G.vez===0&&!G.ocupado) eliminar(0); };
 let girando=false;
 function atualizarMenu(){
   document.querySelectorAll('.saldo').forEach(e=>e.textContent=S.moedas);
-  $('progresso').textContent=S.missao+'/10';
+  const travou=premioGuardado(), bm=document.querySelector('[data-modo=missao]');
+  $('progresso').textContent=travou?'🔒':S.missao+'/10'; bm.disabled=travou; bm.style.opacity=travou?.55:1;
+  bm.querySelector('small').textContent=travou?'gaste a carta jackpot da missão para jogar de novo':'vença 10 partidas e ganhe o prêmio';
   $('bonusMenu').textContent=S.bonus?`🍀 35% de sorte nas próximas ${S.bonus} partidas`:'';
 }
 function desenharLoja(){
@@ -842,7 +871,7 @@ function premioRoleta(r=Math.random()){
 $('girar').onclick=async()=>{
   if(girando||S.moedas<100) return;
   girando=true; S.moedas-=100;
-  const c={...premioRoleta(),mid:novoMid()}; S.cartas.push(c); salvar(); desenharLoja();
+  const c={...premioRoleta(),mid:novoMid(),roleta:true}; S.cartas.push(c); salvar(); desenharLoja();
   for(let i=0;i<14;i++){ $('giro').innerHTML=''; $('giro').appendChild(elCarta(premioRoleta())); await pausa(60+i*12); }
   $('giro').innerHTML=''; $('giro').appendChild(elCarta(c)); $('giro').append('Ganhou! Está na mochila'); somDaCarta(c);
   girando=false; desenharLoja();
@@ -855,10 +884,12 @@ const NOMES={online:'ONLINE',facil:'FÁCIL',medio:'MÉDIO',dificil:'DIFÍCIL',qu
 let modoAtual='medio';
 const fecharTelas=()=>['menu','fim','regras','loja','mochila','escolha','online','config','ranking'].forEach(i=>$(i).classList.add('oculto'));
 async function novaPartida(modo=modoAtual){
+  if(modo==='missao'&&premioGuardado()) return irMenu();
   const rede=modo==='online';
   if(rede&&!(conexao&&conexao.open)) return irMenu();
   modoAtual=modo; const g=++partida, n=modo==='quatro'?4:2, {maos,monte}=distribuir(n);
   fecharTelas(); $('balao').classList.remove('ver'); document.querySelectorAll('.voadora').forEach(e=>e.remove());
+  $('reacoes').classList.toggle('oculto',!rede);
   // sorte da partida: bônus da missão (35%) e modo fácil (25%)
   let fixa=modo==='facil'?.25:0;
   if(S.bonus>0&&!rede){ fixa=1-(1-fixa)*(1-.35); S.bonus--; salvar(); }
@@ -881,37 +912,7 @@ async function novaPartida(modo=modoAtual){
 }
 function irMenu(){ desconectar(); $('reacoes').classList.add('oculto'); partida++; G=null; fecharTelas(); $('balao').classList.remove('ver'); atualizarMenu(); $('menu').classList.remove('oculto'); document.querySelectorAll('.voadora').forEach(e=>e.remove()); }
 // ---------- Lobby global via servidor + partida P2P ----------
-const LOBBY_URL='https://cobre-essa-lobby.onrender.com';
-let authToken=localStorage.getItem('cobreEssaAuthToken')||'';
-let authUser=null;
-const api=(path,options={})=>fetch(LOBBY_URL+path,{...options,headers:{'Content-Type':'application/json',...(authToken?{Authorization:'Bearer '+authToken}:{}),...(options.headers||{})}});
-function mostrarAuth(){
-  const logado=!!(authToken&&authUser);
-  $('usuarioConta').classList.toggle('oculto',logado); $('senhaConta').classList.toggle('oculto',logado);
-  $('criarConta').classList.toggle('oculto',logado); $('entrarConta').classList.toggle('oculto',logado);
-  $('sairConta').classList.toggle('oculto',!logado); $('conectarLobby').disabled=!logado;
-  $('authStatus').textContent=logado?'🟢 Conectado como '+authUser.username:'Entre ou crie uma conta para continuar.';
-}
-async function autenticar(tipo){
-  const username=$('usuarioConta').value.trim(), password=$('senhaConta').value;
-  if(!username||!password){$('authStatus').textContent='Informe usuário e senha.';return;}
-  $('authStatus').textContent='Aguarde...';
-  try{
-    const r=await fetch(LOBBY_URL+'/api/auth/'+tipo,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({username,password})});
-    const d=await r.json(); if(!r.ok) throw new Error(d.message||'Não foi possível autenticar.');
-    authToken=d.token; authUser=d.user; localStorage.setItem('cobreEssaAuthToken',authToken); $('senhaConta').value=''; mostrarAuth();
-  }catch(e){$('authStatus').textContent=e.message||'Falha ao conectar.';}
-}
-async function carregarConta(){
-  if(!authToken){mostrarAuth();return;}
-  try{const r=await api('/api/auth/me');const d=await r.json();if(!r.ok)throw new Error();authUser=d.user;}
-  catch{authToken='';authUser=null;localStorage.removeItem('cobreEssaAuthToken');}
-  mostrarAuth();
-}
-$('criarConta').onclick=()=>autenticar('register');
-$('entrarConta').onclick=()=>autenticar('login');
-$('sairConta').onclick=()=>{desconectar();authToken='';authUser=null;localStorage.removeItem('cobreEssaAuthToken');mostrarAuth();};
-carregarConta();
+const LOBBY_URL='https://cobre-essa-lobby.onrender.com'; // troque pelo endereço do servidor publicado
 let peer=null, conexao=null, pulso=null, ultimoSinal=0, tentativa=0, codigoSala='', souAnfitriao=false, jogadorConectado=false;
 let socketLobby=null, meuPeerId='', convitePendente=null, apelidoLobby='';
 const FONTES=['https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js','https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js'];
@@ -941,28 +942,58 @@ function desconectar(){
   meuPeerId=''; convitePendente=null; $('listaLobby').innerHTML=''; $('conviteLobby').classList.add('oculto');
   codigoSala='';souAnfitriao=false;jogadorConectado=false;$('iniciarOnline').classList.add('oculto');$('iniciarOnline').disabled=true;
 }
-function caiu(texto){irMenu();abrirOnline();avisoRede(texto);}
+function caiu(texto){
+  if(G&&G.rede){
+    if(G.acabou){ $('denovo').classList.add('oculto'); desconectar(); return; }
+    if(navigator.onLine!==false) return fimPorAbandono(true,texto);
+  }
+  irMenu();abrirOnline();avisoRede(texto);
+}
+function fimPorAbandono(venceu,texto){
+  if(!G||G.acabou) return;
+  partida++; G.acabou=true; G.ocupado=true; G.vendendo=false; G.armadas=[];
+  desconectar(); fecharTelas(); $('balao').classList.remove('ver'); document.querySelectorAll('.voadora').forEach(e=>e.remove());
+  if(venceu){ S.moedas+=100; registrarVitoria(); salvar(); }
+  desenharTela();
+  $('resultado').textContent=venceu?'🏆 VOCÊ VENCEU!':'😵 VOCÊ PERDEU';
+  $('motivo').style.whiteSpace='pre-line';
+  $('motivo').textContent=texto+(venceu?'\n🪙 +100 moedas':'');
+  $('denovo').classList.add('oculto'); $('fim').classList.remove('oculto');
+}
+// avisa o outro aparelho se a página for fechada
+addEventListener('pagehide',()=>enviar({t:'saiu'}));
 function ligar(c,criador){
   conexao=c;ultimoSinal=Date.now();
-  c.on('data',m=>{if(c!==conexao||!m||typeof m!=='object')return;ultimoSinal=Date.now();criador?doConvidado(m):doCriador(m);});
+  c.on('data',m=>{if(c!==conexao||!m||typeof m!=='object')return;ultimoSinal=Date.now();if(m.t==='abandono'){if(G&&G.rede&&!G.acabou)return fimPorAbandono(false,'Sua conexão ficou parada por muito tempo.');return caiu('A conexão foi encerrada.');}criador?doConvidado(m):doCriador(m);});
   c.on('close',()=>{if(c===conexao)caiu('A conexão da partida foi encerrada.');});
   c.on('error',()=>{if(c===conexao)caiu('A conexão da partida falhou.');});
-  clearInterval(pulso);pulso=setInterval(()=>{enviar({t:'oi'});if(Date.now()-ultimoSinal>45000)caiu('O outro jogador parou de responder.');},4000);
+  clearInterval(pulso); let batida=Date.now();
+  pulso=setInterval(()=>{
+    const agora=Date.now(); if(agora-batida>10000) ultimoSinal=agora; // quem dormiu foi este aparelho
+    batida=agora; enviar({t:'oi'});
+    if(agora-ultimoSinal>30000){ enviar({t:'abandono'}); caiu('O outro jogador parou de responder.'); }
+  },4000);
 }
 async function conectarLobby(){
-  if(!authToken||!authUser)return avisoRede('Entre na sua conta antes de entrar no lobby.');
-  const nome=authUser.username;
+  const nome=$('nomeLobby').value.trim().slice(0,14); if(!nome)return avisoRede('Digite um apelido.');
   if(LOBBY_URL.includes('SEU-SERVIDOR'))return avisoRede('O servidor ainda precisa ser publicado e configurado no HTML.');
   desconectar(); const t=tentativa; apelidoLobby=nome; avisoRede('Conectando ao lobby...');
   try{await carregarPeer();}catch(e){return avisoRede('Não foi possível carregar a conexão de jogo.');}
+  if(typeof io==='undefined') return avisoRede('Não foi possível carregar o lobby. Verifique a internet e reabra o jogo.');
+  if(t!==tentativa) return;
   const p=peer=new Peer();
+  const espera=setTimeout(()=>{
+    if(t!==tentativa||G) return;
+    avisoRede(!meuPeerId?'Erro L1: o serviço de conexão entre celulares (PeerJS) não respondeu. Tente outra rede.'
+      :socketLobby&&socketLobby.connected?'Erro L3: o servidor respondeu, mas não registrou você no lobby.'
+      :'Erro L2: o servidor do lobby não respondeu. Aguarde 1 minuto e toque em ENTRAR de novo.');
+  },20000);
   p.on('open',id=>{if(p!==peer)return;meuPeerId=id;
-    const so=socketLobby=io(LOBBY_URL,{transports:['websocket','polling'],auth:{token:authToken}});
-    so.on('connect',()=>so.emit('register',{peerId:id}));
-    so.on('connect_error',e=>avisoRede(e.message||'Falha ao autenticar no lobby.')); 
-    so.on('registered',r=>{ $('lobbyStatus').textContent='🟢 Você está no lobby como '+nome; avisoRede('Escolha alguém da lista para desafiar.'); });
+    const so=socketLobby=io(LOBBY_URL,{transports:['websocket','polling']});
+    so.on('connect',()=>so.emit('register',{nome,peerId:id}));
+    so.on('connect_error',e=>{ if(so===socketLobby&&!G) avisoRede('Erro L2: o servidor do lobby não respondeu ('+String(e&&e.message||'sem detalhe').slice(0,60)+'). Ele pode demorar 1 minuto para acordar.'); });
+    so.on('registered',r=>{ clearTimeout(espera); $('lobbyStatus').textContent='🟢 Você está no lobby como '+nome; avisoRede('Escolha alguém da lista para desafiar.'); });
     so.on('players',renderJogadores);
-    so.on('ranking_updated',()=>{if(!$('ranking').classList.contains('oculto'))mostrarRanking();});
     so.on('challenge',d=>{convitePendente=d;$('textoConvite').textContent=(d.nome||'Um jogador')+' quer jogar com você!';$('conviteLobby').classList.remove('oculto');});
     so.on('challenge_result',d=>avisoRede(d.message||'Resposta ao desafio recebida.'));
     so.on('match',d=>{
@@ -1019,7 +1050,12 @@ function doConvidado(m){
   enviarEstado();
 }
 // convidado: trava a tela até o criador responder
-function pedir(d){ G.ocupado=true; G.vendendo=false; G.armadas=[]; enviar({t:'acao',...d}); desenharTela(); }
+function pedir(d){
+  G.ocupado=true; G.vendendo=false; G.armadas=[]; enviar({t:'acao',...d}); desenharTela();
+  const jogo=G, vistos=G.recebidos;
+  const conferir=()=>{ if(G!==jogo||G.acabou||G.recebidos!==vistos) return; enviar({t:'acao',a:'sincronizar'}); setTimeout(conferir,5000); };
+  setTimeout(conferir,5000);
+}
 const num=v=>Math.max(0,Number(v)||0);
 function limpar(c){
   const tipo=['normal','rev','neg','dup','ped','troca','sorte'].includes(c.tipo)?c.tipo:'normal';
@@ -1040,6 +1076,7 @@ function doCriador(m){
   if(m.t==='som') return efeito(String(m.nome));
   if(m.t==='fala') return falar(String(m.msg),num(m.ms)||1000);
   if(m.t==='estado'){
+    G.recebidos=(G.recebidos||0)+1;
     const antes=new Set(G.maos[0].map(c=>c.id)), monteAntes=G.monte.length, ativo=G.total+monteAntes+antes.size>0;
     const e=m.e, nova=num(e.total)>G.total, eraMinha=G.vez===0&&!G.ocupado;
     Object.assign(G,{maos:[e.minha.map(limpar),Array(num(e.rival)).fill({tipo:'oculta'})],monte:Array(num(e.monte)),
@@ -1055,7 +1092,6 @@ function doCriador(m){
     return;
   }
   if(m.t==='fim'){
-    if(socketLobby) socketLobby.emit('report_result',{won:m.venceu===true});
     G.acabou=true; G.ocupado=true; desenharTela();
     if(m.venceu){ S.moedas+=100; salvar(); registrarVitoria(); }
     $('resultado').textContent=m.venceu?'🏆 VOCÊ VENCEU!':'😵 VOCÊ PERDEU';
@@ -1067,7 +1103,7 @@ function doCriador(m){
 function abrirOnline(){
   avisoRede('');
   if(!conexao){
-    $('lobbyStatus').textContent='Entre na sua conta e conecte-se ao lobby global.';
+    $('lobbyStatus').textContent='Informe seu apelido e entre no lobby global.';
     $('codigo').textContent='';
     $('iniciarOnline').classList.add('oculto');
   }
@@ -1146,30 +1182,47 @@ for(const [id,k] of [['cfgMusica','musica'],['cfgEfeitos','efeitos']]) $(id).onc
 $('abrirConfig').onclick=$('engrenagem').onclick=()=>{ desenharConfig(); $('config').classList.remove('oculto'); };
 $('fecharConfig').onclick=()=>$('config').classList.add('oculto');
 
-// ---------- Ranking online persistente ----------
+// ---------- Ranking de vitórias ----------
+// Cole aqui o endereço do banco de dados para o ranking reunir todos os jogadores
+const RANKING_URL=LOBBY_URL;
 S.vitorias=Number(S.vitorias)||0;
+if(!S.uid){ S.uid='j'+Date.now().toString(36)+Math.random().toString(36).slice(2,10); salvar(); }
+const base=()=>RANKING_URL.replace(/\/+$/,'')+'/ranking';
+async function publicar(){
+  if(!RANKING_URL||!S.apelido||!S.vitorias) return;
+  const r=await fetch(`${base()}/${S.uid}`,{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify({nome:S.apelido,vitorias:S.vitorias})});
+  if(!r.ok) throw new Error(r.status);
+}
+function registrarVitoria(){ S.vitorias++; salvar(); publicar().catch(()=>{}); }
 function desenharLista(jogadores){
   const l=$('lista'); l.innerHTML='';
   jogadores.slice(0,100).forEach((j,i)=>{
-    const li=document.createElement('li'); if(authUser&&String(j.id)===String(authUser.id)) li.className='eu';
-    for(const t of [['🥇','🥈','🥉'][i]||(i+1)+'º',j.nome,j.vitorias+(j.vitorias===1?' vitória':' vitórias'),j.derrotas+' derrotas']) li.appendChild(document.createElement('span')).textContent=t;
-    li.children[0].style.flex='none'; li.children[2].style.flex='none'; li.children[3].style.flex='none';
+    const li=document.createElement('li'); if(j.id===S.uid) li.className='eu';
+    for(const t of [['🥇','🥈','🥉'][i]||(i+1)+'º',j.nome,j.vitorias+(j.vitorias===1?' vitória':' vitórias')]) li.appendChild(document.createElement('span')).textContent=t;
+    li.children[0].style.flex='none'; li.children[2].style.flex='none';
     l.appendChild(li);
   });
 }
 async function mostrarRanking(){
-  $('minhas').textContent=authUser?`Conta: ${authUser.username} · ${authUser.wins} vitórias · ${authUser.losses} derrotas`:'Entre na sua conta para acompanhar suas estatísticas.';
-  $('estadoRanking').textContent='Carregando ranking...';
+  $('apelido').value=S.apelido||'';
+  $('minhas').textContent=`Suas vitórias: ${S.vitorias}`;
+  const eu={id:S.uid,nome:S.apelido||'Você',vitorias:S.vitorias};
+  if(!RANKING_URL){
+    desenharLista([eu]);
+    $('estadoRanking').textContent='O ranking online ainda não está disponível. Atualize o servidor para ativá-lo.'; return;
+  }
+  $('estadoRanking').textContent='Carregando...';
   try{
-    const r=await api('/api/ranking'); if(!r.ok) throw new Error(); const dados=await r.json();
-    desenharLista(dados.map(j=>({id:j.id,nome:j.nome,vitorias:Number(j.vitorias)||0,derrotas:Number(j.derrotas)||0})));
-    if(!dados.length)$('estadoRanking').textContent='Ainda não há jogadores no ranking.';
-    else $('estadoRanking').textContent='Ranking global atualizado. As vitórias são contabilizadas após partidas online concluídas.';
-    if(authToken){const me=await api('/api/auth/me');if(me.ok){const d=await me.json();authUser=d.user;$('minhas').textContent=`Conta: ${authUser.username} · ${authUser.wins} vitórias · ${authUser.losses} derrotas`;}}
-  }catch(e){$('estadoRanking').textContent='Não foi possível carregar o ranking. Verifique a conexão.';}
+    await publicar();
+    const r=await fetch(base(),{cache:'no-store'}); if(!r.ok) throw new Error(r.status);
+    const dados=await r.json()||{};
+    desenharLista(Object.entries(dados).filter(([id])=>id!==S.uid+'json').map(([id,j])=>({id,nome:String(j.nome).slice(0,14),vitorias:Number(j.vitorias)||0})).sort((a,b)=>b.vitorias-a.vitorias));
+    $('estadoRanking').textContent=!S.apelido?'Salve um apelido para entrar no ranking.':!S.vitorias?'Vença uma partida para entrar no ranking.':'';
+  }catch(e){ desenharLista([eu]); $('estadoRanking').textContent='Não foi possível carregar. Verifique a internet.'; }
 }
 $('abrirRanking').onclick=()=>{ $('ranking').classList.remove('oculto'); mostrarRanking(); };
 $('fecharRanking').onclick=()=>$('ranking').classList.add('oculto');
+$('salvarNome').onclick=()=>{ S.apelido=$('apelido').value.trim().slice(0,14); salvar(); mostrarRanking(); };
 
 $('verso').appendChild(elCarta(null,true));
 [{tipo:'normal',t:900,s:450,arte:1},{tipo:'normal',t:5000,s:3500,arte:3,raro:true},{tipo:'rev'}].forEach((c,i)=>{
